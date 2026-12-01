@@ -915,12 +915,21 @@ const CKK=[
   {k:'rfw',f:'RFW',name:'%RFW',unit:'%',low:1,fmt:ckP2},
   {k:'thu',f:'TLT',name:'TLT',unit:'%',rate:1,fmt:ckP2}];
 /* v13: KH cần đạt đã bù phần thiếu các tháng Q4 đã chốt (lấy từ Bộ KPI Q4; vượt không trừ) */
-function ckBu(o,e,v){ if(o.low||typeof q4Mi!=='function') return null; const t=q4Mi(); if(t<1||t>2||!Q4P.pgd[e]) return null;
+function ckBu(o,e,v){ if(o.low||typeof q4Mi!=='function') return null; const PD=ckDays(), t=PD.pre?PD.qi:q4Mi(); if(t<1||t>2||!Q4P.pgd[e]) return null;
   const g=Q4G.find(x=>x[2]===o.k); if(!g) return null; const arr=Q4P.pgd[e][g[0]], ms=[];
-  for(let i=0;i<t;i++){ const h=q4Hist(o.k,e,i); if(h!=null&&arr[i]>h) ms.push([i,arr[i]-h]); }
+  for(let i=0;i<t;i++){ let h=q4Hist(o.k,e,i); if(PD.pre&&i===t-1&&h==null){ try{ h=kv(o.k,e).th; }catch(x){} } if(h!=null&&arr[i]>h) ms.push([i,arr[i]-h]); }
   const cr=ms.reduce((a,x)=>a+x[1],0); if(cr<=0) return null; const base=v.mt!=null?v.mt:arr[t];
   return {cr, base, tgt:base+cr, ms:ms.map(x=>'T'+(10+x[0])).join(', ')}; }
-function ckDays(){ const p=String(META.asof||'').split('/').map(Number); const d=p[0], m=p[1], y=p[2];
+/* v25: đầu tháng mới mà file key mới có số chốt cả tháng trước → mở sớm cam kết tháng mới theo MT Bộ KPI Q4 (T11, T12) */
+function ckDays(){ const D=dataDays(), n=new Date(), cm=n.getMonth()+1, cy=n.getFullYear(), y=+D.key.slice(0,4);
+  const next=D.mm===12?{m:1,y:y+1}:{m:D.mm+1,y}, qi=next.y===2026?next.m-10:-1;
+  if(D.key&&D.dd===D.dim&&cm===next.m&&cy===next.y&&qi>=1&&qi<=2) return {dd:0,dim:new Date(next.y,next.m,0).getDate(),key:''+next.y+String(next.m).padStart(2,'0'),mm:next.m,pre:true,qi,from:D};
+  return D; }
+function ckV(o,p,D){ let v={}; try{ v=kv(o.k,p)||{}; }catch(e){} if(!D||!D.pre) return v;
+  const g=Q4G.find(x=>x[2]===o.k), arr=e=>g&&Q4P.pgd[e]?Q4P.pgd[e][g[0]]:null;
+  let mt=v.mt; if(g){ if(p===REGION){ if(g[3]!=='pct'){ const L=POINTS.map(arr).filter(Boolean); if(L.length) mt=L.reduce((a,x)=>a+(+x[D.qi]||0),0); } } else { const a=arr(p); if(a&&a[D.qi]!=null) mt=+a[D.qi]; } }
+  return {th:null,mt,t1:v.th,db:null,ht:null}; }
+function dataDays(){ const p=String(META.asof||'').split('/').map(Number); const d=p[0], m=p[1], y=p[2];
   if(!d||!m||!y){ const n=new Date(); return {dd:n.getDate(),dim:new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),key:''+n.getFullYear()+String(n.getMonth()+1).padStart(2,'0'),mm:n.getMonth()+1}; }
   return {dd:d,dim:new Date(y,m,0).getDate(),key:''+y+String(m).padStart(2,'0'),mm:m}; }
 function ckParse(s,o){ s=String(s||'').trim(); const isTy=/t[ỷy]/i.test(s); s=s.replace('%','').replace(/\s|tỷ|ty|tr/gi,''); if(!s) return null; const neg=/^[-−]/.test(s); s=s.replace(/^[-−]/,'');
@@ -961,7 +970,7 @@ function renderCK(){ const box=$('ckBox'); if(!box) return;
   if(CK.rows==null){ box.innerHTML='<div class="panel"><p class="t-muted">Đang tải cam kết…</p></div>'; ckLoad(); return; }
   const D=ckDays(), LEFT=D.dim-D.dd, nowM=new Date().getMonth()+1;
   if(D.mm!==nowM&&D.dd===D.dim&&!isAdm()){ box.innerHTML='<div class="panel"><div class="stnote crit">📅 <b>Cam kết tháng '+nowM+' chưa mở</b> vì số liệu tháng '+nowM+' chưa có (đang dừng ở '+esc(META.asof||'')+'). Khi khu vực cập nhật số mới, form cam kết T'+nowM+' sẽ tự mở.</div></div>'; return; }
-  const head='<div class="ckhead"><div><b>Cam kết chỉ tiêu tháng '+D.mm+'</b><span class="t-muted"> · số thực tế đến '+esc(META.asof||'–')+' · còn '+LEFT+' ngày</span></div><button type="button" class="btn" id="ckRe">Tải lại</button></div>'+(CK.err?'<p class="ckerr">'+esc(CK.err)+'</p>':'');
+  const head='<div class="ckhead"><div><b>Cam kết chỉ tiêu tháng '+D.mm+'</b><span class="t-muted"> · '+(D.pre?'mở sớm theo MT Bộ KPI Q4 · số T'+D.from.mm+' đã chốt đến '+esc(META.asof||'–'):'số thực tế đến '+esc(META.asof||'–'))+' · còn '+LEFT+' ngày</span></div><button type="button" class="btn" id="ckRe">Tải lại</button></div>'+(CK.err?'<p class="ckerr">'+esc(CK.err)+'</p>':'');
   const adminSum=USER&&USER.role==='admin'&&sel<0;
   if(adminSum) box.innerHTML=head+vdPanel()+ckAdminHTML(D); else { const e=isPgdUser()?myPgd():(sel>=0?POINTS[sel]:null); box.innerHTML=head+(isPgdUser()?vdPanel():'')+(e?ckFormHTML(e,D):'<div class="panel"><p class="t-muted">Chọn PGD ở ô "Đang xem" để nhập cam kết.</p></div>'); if(e) ckWire(e,D); }
   vdWire(); const re=$('ckRe'); if(re) re.onclick=()=>{ CK.rows=null; renderCK(); };
@@ -969,8 +978,8 @@ function renderCK(){ const box=$('ckBox'); if(!box) return;
 function ckFormHTML(e,D){ const r=ckRowOf(e)||{}, ed=!!CK.editing[e], locked=!!ckRowOf(e)&&!ed, LEFT=D.dim-D.dd;
   const rv=ckRowOf(e)?(r.Duyet==='back'?'<div class="ckrv back"><b>↩ '+esc(r.NguoiDuyet||'Admin')+' đề nghị xem lại cam kết</b>“'+esc(r.GopY)+'”'+(locked?'<span>Bấm “Sửa cam kết”, chỉnh rồi gửi lại.</span>':'')+'</div>':r.Duyet==='ok'?'<div class="ckrv ok"><b>✓ Cam kết đã được duyệt</b>'+(r.GopY?'Góp ý: “'+esc(r.GopY)+'”':'')+'</div>':(r.GopY?'<div class="ckrv wait"><b>Đã gửi lại · chờ duyệt</b>Góp ý trước: “'+esc(r.GopY)+'”</div>':'')):'';
   return '<div class="panel ckp">'+rv+'<div class="ph"><h2>Cam kết của '+esc(short(e))+'</h2><span class="ckbadge '+(ckRowOf(e)?'ok':'no')+'">'+(ckRowOf(e)?'Đã nộp lúc '+ckTime(r.ThoiGian)+(+r.SoLanSua?' · sửa '+r.SoLanSua+' lần':''):'Chưa nộp')+'</span></div>'+
-    '<div class="ckgrid">'+CKK.map(o=>{ const v=kv(o.k,e), c=ckRowOf(e)&&r[o.f]!==''&&r[o.f]!=null?num(r[o.f]):null, bu=ckBu(o,e,v);
-      const facts=o.low?[['Trần (MT)',ckP2(v.mt)],['Hiện tại',ckP2(v.th)],['RFW tiền',ckAu(cell('RFW',e,'RFW TH'))],['Trần tiền',ckAu(cell('RFW',e,'RFW MT'))]]
+    '<div class="ckgrid">'+CKK.map(o=>{ const v=ckV(o,e,D), c=ckRowOf(e)&&r[o.f]!==''&&r[o.f]!=null?num(r[o.f]):null, bu=ckBu(o,e,v);
+      const facts=o.low?[['Trần (MT)',ckP2(v.mt)],['Hiện tại',ckP2(v.th)],['RFW tiền',D.pre?'–':ckAu(cell('RFW',e,'RFW TH'))],['Trần tiền',D.pre?'–':ckAu(cell('RFW',e,'RFW MT'))]]
         :[['MT',o.fmt(v.mt)],['Hiện tại',o.fmt(v.th)],['Dự báo',v.db!=null?o.fmt(v.db):'–'],['T-1',o.fmt(v.t1)]];
       const qs=o.low?[['Bằng trần',v.mt]]:(bu?[['Bằng KH đã bù',bu.tgt]]:[]).concat([['Bằng MT',v.mt]]).concat(v.db!=null&&v.mt!=null&&v.db>v.mt?[['Bằng dự báo',v.db]]:[]).concat(v.mt!=null&&!o.rate?[['110% MT',v.mt*1.1]]:[]);
       const tr=locked?ckTrack(o,c,v,D):null;
@@ -988,7 +997,7 @@ function ckWire(e,D){ const box=$('ckBox'), LEFT=D.dim-D.dd;
     box.querySelectorAll('.ckc').forEach(el=>{ const o=CKK.find(x=>x.k===el.dataset.k); const c=ckParse(el.querySelector('input').value,o);
       if(c==null){ ok=false; miss.push(o.name); return; } const w=el.querySelector('.ckwhy'); if(w.classList.contains('show')&&!w.querySelector('textarea').value.trim()){ ok=false; miss.push('lý do '+o.name); } });
     s.disabled=!ok; $('ckMsg').textContent=ok?'':'Còn thiếu: '+miss.join(', '); };
-  box.querySelectorAll('.ckc').forEach(el=>{ const o=CKK.find(x=>x.k===el.dataset.k), v=kv(o.k,e), inp=el.querySelector('input'), fb=el.querySelector('.ckfb'), w=el.querySelector('.ckwhy'), locked=el.classList.contains('locked');
+  box.querySelectorAll('.ckc').forEach(el=>{ const o=CKK.find(x=>x.k===el.dataset.k), v=ckV(o,e,D), inp=el.querySelector('input'), fb=el.querySelector('.ckfb'), w=el.querySelector('.ckwhy'), locked=el.classList.contains('locked');
     const bu=ckBu(o,e,v); const upd=()=>{ const c=ckParse(inp.value,o); const f=ckFeedback(o,c,v,LEFT); if(bu&&c!=null&&c<bu.tgt){ f.t+=' <b>Chưa đủ KH đã bù '+bu.ms+'</b> (cần '+o.fmt(bu.tgt)+', thiếu '+o.fmt(bu.tgt-c)+').'; if(f.cls==='good') f.cls='warn'; } fb.className='ckfb '+f.cls+(locked?' hide':''); fb.innerHTML=(o.auto&&c!=null?'Bạn nhập: <b>'+ckAu(c)+'</b>. ':'')+f.t; w.classList.toggle('show',!!f.need||(locked&&!!w.querySelector('textarea').value.trim())); check(); };
     inp.addEventListener('input',upd); w.querySelector('textarea').addEventListener('input',check);
     el.querySelectorAll('.ckq button').forEach(b=>b.onclick=()=>{ inp.value=ckShow(+b.dataset.v,o); upd(); }); upd(); });
@@ -1008,7 +1017,7 @@ function ckTodo(t){ let a=String(t||'').split(/\n+/).map(x=>x.replace(/^[\s\-•
   a=a.map(x=>x.replace(/\s+\.$/,'').replace(/\s+/g,' '));
   return a.slice(0,3).map(x=>x.length>110?x.slice(0,107).replace(/\s+\S*$/,'')+'…':x); }
 function ckRfwAmt(p){ return {th:cell('RFW',p,'RFW TH'), mt:cell('RFW',p,'RFW MT')}; }
-function ckAdminHTML(D){ const L=POINTS.map((p,i)=>{ const r=ckRowOf(p); const ks=CKK.map(o=>{ const v=kv(o.k,p), c=r&&r[o.f]!==''&&r[o.f]!=null?num(r[o.f]):null, tr=c==null?null:ckTrack(o,c,v,D), low=c!=null&&v.mt!=null&&(o.low?c>v.mt:c<v.mt); return {o,v,c,tr,low}; });
+function ckAdminHTML(D){ const L=POINTS.map((p,i)=>{ const r=ckRowOf(p); const ks=CKK.map(o=>{ const v=ckV(o,p,D), c=r&&r[o.f]!==''&&r[o.f]!=null?num(r[o.f]):null, tr=c==null?null:ckTrack(o,c,v,D), low=c!=null&&v.mt!=null&&(o.low?c>v.mt:c<v.mt); return {o,v,c,tr,low}; });
     return {p,i,r,ks,late:ks.filter(k=>k.tr&&!k.tr.ok).length,lows:ks.filter(k=>k.low).length}; });
   const sent=L.filter(x=>x.r), LEFT=D.dim-D.dd, RG=REGION;
   let h='';
@@ -1020,7 +1029,7 @@ function ckAdminHTML(D){ const L=POINTS.map((p,i)=>{ const r=ckRowOf(p); const k
   h+='<div class="ckhero"><div><small>Cam kết chỉ tiêu · tháng '+D.mm+'</small><h1>'+sent.length+'/'+L.length+' PGD đã cam kết</h1><p>Số thực tế đến '+esc(META.asof||'–')+' · còn '+LEFT+' ngày · '+sent.reduce((a,x)=>a+x.late,0)+'/'+(sent.length*4)+' cam kết đang chậm nhịp</p></div>'+
     '<div class="cksub"><div><b>'+wait+'</b><span>chờ anh duyệt</span></div><div><b>'+back+'</b><span>đã trả lại</span></div><div><b>'+rep+'/'+sent.length+'</b><span>đã chọn hành động chuẩn</span></div></div></div>';
   const onPace=CKK.map((o,i)=>sent.filter(x=>x.ks[i].tr&&x.ks[i].tr.ok).length), hasC=CKK.map((o,i)=>sent.filter(x=>x.ks[i].c!=null).length);
-  h+='<div class="ckkpis">'+CKK.map((o,i)=>{ const rv=kv(o.k,RG), mt=rv.mt; let big,vs,bw=null;
+  h+='<div class="ckkpis">'+CKK.map((o,i)=>{ const rv=ckV(o,RG,D), mt=rv.mt; let big,vs,bw=null;
     if(o.low){ const avg=sent.reduce((a,x)=>a+x.ks[i].c,0)/(sent.length||1), am=ckRfwAmt(RG); big='TB '+ckP2(avg); vs='Hiện tại <b>'+ckP2(rv.th)+'</b> · trần '+ckP2(mt)+'<br>RFW tiền <b>'+ckAu(am.th)+'</b> / trần '+ckAu(am.mt); }
     else if(o.rate){ const S2=sent.filter(x=>x.ks[i].c!=null), avg=S2.reduce((a,x)=>a+x.ks[i].c,0)/(S2.length||1); big=S2.length?'TB '+ckP2(avg):'Chưa có'; vs='Hiện tại <b>'+ckP2(rv.th)+'</b> · MT '+ckP2(mt); }
     else { const sum=sent.reduce((a,x)=>a+x.ks[i].c,0); big=o.fmt(sum); bw=mt?sum/mt:null; vs='= <b>'+pct0(bw)+'</b> MT khu vực ('+o.fmt(mt)+')'; }
@@ -1056,7 +1065,7 @@ function ckPopHTML(e){ const r=ckRowOf(e), D=ckDays(), LEFT=D.dim-D.dd, nm=Strin
   let h='<div class="ckph"><small>'+WD[now.getDay()]+' · '+now.getDate()+'/'+(now.getMonth()+1)+'</small><b>Chào '+esc(call)+' 👋</b><span>'+esc(short(e))+' · số thực tế đến '+esc(META.asof||'–')+' · còn '+LEFT+' ngày</span></div>';
   if(!r) return h+'<div class="ckps"><div class="ckrv wait"><b>Bạn chưa nộp cam kết tháng '+D.mm+'</b>Nhập 4 chỉ tiêu NET, GN NET, KH mới, %RFW để khu vực theo dõi và nhắc nhịp mỗi ngày. Mất khoảng 2 phút.<button type="button" class="btn primary" data-ck="form">Nộp cam kết ngay</button></div></div>';
   if(r.Duyet==='back') h+='<div class="ckps"><div class="ckrv back"><b>↩ '+esc(r.NguoiDuyet||'Admin')+' đề nghị xem lại cam kết</b>“'+esc(r.GopY)+'”<button type="button" class="btn primary" data-ck="form">Sửa cam kết</button></div></div>';
-  const L=CKK.map(o=>{ const v=kv(o.k,e), c=num(r[o.f]), tr=ckTrack(o,c,v,D); return {o,tr}; }).filter(x=>x.tr), ok=L.filter(x=>x.tr.ok).length;
+  const L=CKK.map(o=>{ const v=ckV(o,e,D), c=num(r[o.f]), tr=ckTrack(o,c,v,D); return {o,tr}; }).filter(x=>x.tr), ok=L.filter(x=>x.tr.ok).length;
   if(L.length&&ok===L.length) h+='<div class="ckps"><div class="ckrv ok">🎉 <b>Tuyệt vời!</b> Cả '+L.length+' cam kết đều đang đúng nhịp. Giữ phong độ nhé!</div></div>';
   const td=[], ci=null;
   if(td.length) h+='<div class="ckps"><div class="cksh"><b>Việc hôm nay</b><span>từ hành động bạn đã cam kết</span></div><ul class="cktodo">'+td.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><div class="cksh"><b style="font-size:13px">Hôm qua bạn làm được chưa?</b></div><div class="ckci">'+
@@ -1082,7 +1091,7 @@ const hdGrp=id=>HD.groups.find(g=>g.id===id)||{n:id,ks:[]};
 const hdLive=()=>HD.acts.filter(a=>!a.off);
 const hdPicked=p=>{ const x=HD.picks[p]; return x?x.codes:[]; };
 /* trạng thái chỉ tiêu theo nhịp tháng */
-function hdStat(k,p){ const v=kv(k,p), D=ckDays(), pace=D.dd/D.dim; if(!v||v.th==null||v.mt==null) return 'na';
+function hdStat(k,p){ const v=kv(k,p), D=dataDays(), pace=D.dd/D.dim; if(!v||v.th==null||v.mt==null) return 'na';
   if(k==='rfw'){ const r=v.th/v.mt; return r<=1?'ok':r<=1.3?'warn':'bad'; }
   const r=v.mt?v.th/(v.mt*pace):1; return r>=1?'ok':r>=.85?'warn':'bad'; }
 const hdWeak=p=>HDK.map(x=>x[0]).filter(k=>{ const s=hdStat(k,p); return s==='warn'||s==='bad'; });
@@ -1577,7 +1586,7 @@ function hsTLT(e,S,cell){ const v=kv('thu',e); if(!v||(v.th==null&&v.mt==null)) 
   const r=ckRowOf(e)||{}, c=r.TLT!==''&&r.TLT!=null?num(r.TLT):null; let ck='<td class="t-muted">'+(ckRowOf(e)?'Chưa cam kết TLT':'Chưa nộp')+'</td>';
   if(c!=null&&v.th!=null){ const hit=v.th>=c; ck=cell((hit?'✓ ':'✗ ')+pct1(c),hit?'đang đạt':'còn '+nf1.format((c-v.th)*100)+' điểm',hit?'good':'crit'); }
   return '<tr><th>TLT</th>'+mon+wk+ck+'<td class="t-muted">–</td></tr>'; }
-function hsGrid(e){ const S=hsWeeks(), D=ckDays(), r=ckRowOf(e)||{};
+function hsGrid(e){ const S=hsWeeks(), D=dataDays(), r=ckRowOf(e)||{};
   const cell=(main,sub,cls)=>'<td><b class="'+(cls||'')+'">'+main+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</td>';
   const rows=VDK.map(([f,k,lab,low])=>{ const v=kv(k,e), u=k==='rfw'?'pct':k==='khm'?'cnt':'amt', pace=D.dd/D.dim;
     const fm=x=>x==null?'–':k==='rfw'?pct2(x):k==='khm'?nf0.format(Math.round(x)):q4Fs('amt',x);
@@ -1771,7 +1780,7 @@ function renderRM(){ const box=$('rmBox'); if(!box) return; if(!CK.rows) ckLoad(
   box.querySelectorAll('.rmmx tr.click').forEach(tr=>tr.onclick=()=>{ const n=tr.dataset.n, i=POINTS.indexOf(n); if(i>=0){ sel=i; $('pick').value=String(i); } render(); window.scrollTo(0,0); });
   const pr=$('rmPrint'); if(pr) pr.onclick=()=>{ document.body.classList.add('rmprint'); setTimeout(()=>{ window.print(); setTimeout(()=>document.body.classList.remove('rmprint'),500); },50); }; }
 function rmBody(){
-  const e=ent(), isKV=sel<0, D=ckDays();
+  const e=ent(), isKV=sel<0, D=dataDays();
   const M=rmTable(e,RMMAIN,!isKV), MK=M.R.filter((x,i)=>!RMMAIN[i][3].info&&!RMMAIN[i][3].noscore), mainOk=MK.filter(x=>x.cls==='good').length;
   let rank=''; if(!isKV&&canRank()){ const rk=ranking(), pos=rk.findIndex(r=>r.i===sel); if(pos>=0) rank='Hạng <b>'+(pos+1)+'/'+rk.length+'</b> khu vực'; }
   let med=''; if(!isKV){ try{ const R=vdEval(CK.rows,D.key); const me=R.L.find(x=>x.p===e); if(me&&me.tier>=2) med='<span class="rmmed">'+(me.tier>=5?'🏆':me.tier===3?'🥇':'🥈')+' Vinh danh cam kết (tạm tính)</span>'; }catch(x){} }
@@ -1789,7 +1798,7 @@ function select(i){ sel=(sel===i&&i>=0)?-1:i; $('pick').value=String(sel); rende
 function staleInfo(){ const out=[]; const now=new Date(); now.setHours(0,0,0,0); const pm=String(META.asof||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if(pm){ const a=new Date(+pm[3],+pm[2]-1,+pm[1]), lag=Math.round((now-a)/864e5), ds=pm[1].padStart(2,'0')+'/'+pm[2].padStart(2,'0'), nx=new Date(a); nx.setDate(a.getDate()+1);
     const nxs=String(nx.getDate()).padStart(2,'0')+'/'+String(nx.getMonth()+1).padStart(2,'0');
-    if(+pm[2]!==now.getMonth()+1&&lag>=1) out.push({lv:'crit',t:'📅 <b>Đã sang tháng '+(now.getMonth()+1)+' nhưng số liệu vẫn là tháng '+(+pm[2])+'</b> (đến '+ds+'). Cam kết T'+(now.getMonth()+1)+' sẽ mở khi có số tháng mới.',adm:'file key'});
+    if(+pm[2]!==now.getMonth()+1&&lag>=1) out.push({lv:lag>=2?'crit':'warn',t:'📅 <b>Đã sang tháng '+(now.getMonth()+1)+', số liệu đang là số chốt tháng '+(+pm[2])+'</b> (đến '+ds+'). '+(ckDays().pre?'Cam kết T'+(now.getMonth()+1)+' đã mở theo MT Bộ KPI Q4.':'Cam kết T'+(now.getMonth()+1)+' sẽ mở khi có số tháng mới.'),adm:'file key'});
     else if(lag>=3) out.push({lv:'crit',t:'⚠️ <b>Số liệu dừng ở '+ds+'</b> (đã '+lag+' ngày chưa cập nhật). Tạm thời không dùng để báo cáo, chờ khu vực cập nhật.',adm:'file key (dừng '+ds+')'});
     else if(lag===2) out.push({lv:'warn',t:'⏳ <b>Số liệu đang dừng ở '+ds+'</b>, chưa có số ngày '+nxs+'. Số trên trang chưa phải mới nhất.',adm:'file key (dừng '+ds+')'}); }
   const R=dnDataRaw(); if(R&&R.stale) out.push({lv:'warn',t:'📄 <b>File nợ cần thu '+(R.tagged?'là tháng '+R.mon:'là file cũ')+'</b> (có số tới ngày '+R.nd+'), chưa có số tháng '+(now.getMonth()+1)+'. Phần cảnh báo nợ tạm ẩn.',adm:'DN cần thu tháng '+(now.getMonth()+1),dn:1});

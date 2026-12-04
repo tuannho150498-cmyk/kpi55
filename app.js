@@ -182,7 +182,7 @@ function chooser(where){ const host=document.querySelector('[data-chooser="'+whe
 
 /* ---------- TỔNG QUAN ---------- */
 const GPAGE=['dn','gn','dt','mb','kn'];
-const PAGES={rm:'Review KQKD tháng',nr:'Báo cáo NET ngày',ht:'Review KQKD tuần',q4:'Bộ KPI Q4/2026',no:'Cảnh báo nợ',tq:'Tổng quan',hs:'Hồ sơ PGD',xh:'Xếp hạng PGD',cb:'Cơ hội & Cảnh báo',dn:'DPD0 · NET · TLT · RFW',tt:'Tăng trưởng DPD0',ck:'Cam kết chỉ tiêu',hd:'Hành động chuẩn',bb:'Biên bản làm việc',gn:'GN NET · KHM',kn:'Kênh bán',pt:'Chi tiết kênh',dt:'Bảo hiểm',nk:'Ai đã xem',mb:'MBBank',kt:'Kiểm tra dữ liệu',raw:'Dữ liệu gốc'};
+const PAGES={va:'Việc anh cần làm',rm:'Review KQKD tháng',nr:'Báo cáo NET ngày',ht:'Review KQKD tuần',q4:'Bộ KPI Q4/2026',no:'Cảnh báo nợ',tq:'Tổng quan',hs:'Hồ sơ PGD',xh:'Xếp hạng PGD',cb:'Cơ hội & Cảnh báo',dn:'DPD0 · NET · TLT · RFW',tt:'Tăng trưởng DPD0',ck:'Cam kết chỉ tiêu',hd:'Hành động chuẩn',bb:'Biên bản làm việc',gn:'GN NET · KHM',kn:'Kênh bán',pt:'Chi tiết kênh',dt:'Bảo hiểm',nk:'Ai đã xem',mb:'MBBank',kt:'Kiểm tra dữ liệu',raw:'Dữ liệu gốc'};
 const sc=s=>s[1]==='solid'?'crit':s[1];
 const wide=()=>window.matchMedia('(min-width:1024px)').matches;
 const openG=new Set([0,1]);
@@ -578,7 +578,7 @@ function renderKT(){ const out=[], Rg=REGION;
 function snapshotRows(){ const rows=[]; [REGION,...POINTS].forEach(n=>K.forEach(d=>{ const v=kv(d.k,n); if(v.th==null&&v.mt==null) return; rows.push([d.k,d.label,n,v.t1,v.mt,v.th,v.ht,v.vs]); })); return rows; }
 function applyRole(){ const pgd=USER&&USER.role==='pgd', adm=!USER||USER.role==='admin';
   document.querySelectorAll('.navbtn[data-v="xh"],.navbtn[data-v="nr"]').forEach(b=>b.hidden=pgd);
-  document.querySelectorAll('.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
+  document.querySelectorAll('.navbtn[data-v="va"],.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
   document.querySelectorAll('.navbtn[data-v="cb"]').forEach(b=>b.hidden=!rdOk());
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
@@ -1809,7 +1809,157 @@ function renderStale(){ const b=$('staleBar'); if(!b) return; const L=staleInfo(
   b.hidden=false; b.innerHTML=L.map(x=>'<div class="stnote '+x.lv+'">'+x.t+'</div>').join('')+
     (adm?'<div class="stadm"><span>🔧 <b>Admin cần cập nhật:</b> '+need.join(' · ')+'</span>'+(L.some(x=>x.dn)?'<button type="button" class="btn" id="stDn">Tải file nợ</button>':'')+'</div>':'');
   const g=$('stDn'); if(g) g.onclick=()=>show('no'); }
-function render(){ if(!booted) return; syncBar(); try{ renderStale(); }catch(e){} ({tq:renderOverview,hs:()=>{renderHS();renderHSPro();},xh:()=>{renderXH();renderHeat();},kt:renderKT,dn:renderDN,tt:renderTT,ck:renderCK,hd:renderHD,bb:renderBB,gn:renderGN,kn:renderKN,pt:renderPT,dt:renderDT,mb:renderMB,q4:renderQ4,ht:renderHT,nr:renderNR,rm:renderRM,raw:renderRaw,nk:renderNK,cb:renderCB,no:renderNO})[view](); if(view==='hs') renderNotes(); if($('hsTbl')) $('hsTbl').classList.toggle('nohist',!HIST.length); const sec=$('v-'+view); if(sec){ sec.querySelectorAll('.tiles').forEach(t=>t.style.setProperty('--n',t.children.length)); countUp(sec); tilt(sec); } }
+/* ---------- v26: "Việc anh cần làm" – trang riêng QLKV. Nguyên tắc 80/20 (Pareto) + phân tích chênh lệch (variance) theo cây NET = GN NET − Rút gốc − RFW/khác ---------- */
+const VAF=(v)=>v==null?'–':q4Fs('amt',v);
+/* v26 · kênh bán & chi tiết kênh cho trang "Việc anh cần làm": so cùng kỳ tháng trước (vs. T-1 của Power BI) vì kênh chưa có MT tháng */
+const vaG=(k,n)=>{ try{ return kv(k,n)||{}; }catch(e){ return {}; } };
+const vaCK=v=>{ if(v.vs!=null&&v.vs>-1&&v.th!=null) return v.th/(1+v.vs); if(v.t1!=null){ const D=dataDays(); return v.t1*D.dd/D.dim; } return null; };   // cùng kỳ; khi -100% thì ước theo T-1 × ngày đã qua   // số cùng kỳ tháng trước
+const vaLoss=v=>{ const c=vaCK(v); return c==null?0:(v.th||0)-c; };    // âm = hụt so cùng kỳ
+const vaPctTxt=v=>v.vs==null?'':'<em class="'+(v.vs<0?'dn':'up')+'">'+(v.vs>0?'+':'')+nf0.format(v.vs*100)+'%</em>';
+function vaChan(n){ return CH.map((c,i)=>{ const kh=vaG('c'+i+'khm',n), gn=vaG('c'+i+'gn',n), fo=vaG('c'+i+'form',n), cv=vaG('c'+i+'f2s',n);
+  return {i,lab:c[1],col:c[2],kh,gn,fo,cv,loss:vaLoss(gn)}; }); }
+function vaProg(n){ const L=[]; CHD.forEach((c,ci)=>c.progs.forEach((p,pi)=>{ const id='x'+ci+'_'+pi, inp=vaG(id+'in',n), cv=vaG(id+'cv',n), sa=vaG(id+'sale',n), kh=vaG(id+'khm',n);
+    // chẩn đoán nút thắt: nguồn vào (form) giảm hay chuyển đổi giảm
+    let why=''; if(kh.vs!=null&&kh.vs<0){ if(inp.vs!=null&&inp.vs<-0.1) why='thiếu nguồn '+p[4]; else if(cv.th!=null&&cv.t1!=null&&cv.th<cv.t1) why=p[5]+' giảm ('+pct1(cv.t1)+' → '+pct1(cv.th)+')'; else if(sa.vs!=null&&sa.vs<-0.1) why='Sale giảm '+nf0.format(-sa.vs*100)+'%'; else why='ít KH mới trong Sale'; }
+    L.push({ch:c.lab,lab:p[1],inL:p[4],cvL:p[5],inp,cv,sa,kh,why,kloss:vaLoss(kh)}); })); return L; }
+function vaChanTable(n,mini){ const C=vaChan(n), worst=C.filter(c=>c.loss<0).sort((a,b)=>a.loss-b.loss)[0];
+  if(mini) return '<div class="vach">'+C.map(c=>'<span class="'+(worst&&c===worst?'w':'')+'"><i style="background:'+c.col+'"></i>'+esc(c.lab)+' <b>'+VAF(c.gn.th||0)+'</b> '+vaPctTxt(c.gn)+' · KHM '+fmt(c.kh.th||0)+'</span>').join('')+'</div>';
+  return '<table class="vct"><thead><tr><th>Kênh</th><th>KHM</th><th>GN</th><th>GN chênh cùng kỳ</th><th>Form</th><th>F2S</th></tr></thead><tbody>'+
+    C.map(c=>'<tr class="'+(worst&&c===worst?'w':'')+'"><td><i style="background:'+c.col+'"></i>'+esc(c.lab)+'</td><td class="num">'+fmt(c.kh.th)+' '+vaPctTxt(c.kh)+'</td><td class="num">'+VAF(c.gn.th||0)+' '+vaPctTxt(c.gn)+'</td><td class="num '+(c.loss<0?'dn':'up')+'">'+(c.loss==null?'–':(c.loss>0?'+':'')+VAF(c.loss))+'</td><td class="num">'+fmt(c.fo.th)+' '+vaPctTxt(c.fo)+'</td><td class="num">'+pct1(c.cv.th)+'<small> T-1 '+pct1(c.cv.t1)+'</small></td></tr>').join('')+'</tbody></table>'; }
+function vaProgTable(n){ const P=vaProg(n);
+  return '<table class="vct"><thead><tr><th>Kênh · chương trình</th><th>Nguồn vào</th><th>Chuyển đổi</th><th>Sale</th><th>KHM</th><th>Nút thắt</th></tr></thead><tbody>'+
+    P.map(r=>'<tr class="'+(r.why?'w':'')+'"><td><small>'+esc(r.ch)+'</small> '+esc(r.lab)+'</td><td class="num">'+fmt(r.inp.th)+' <small>'+esc(r.inL)+'</small> '+vaPctTxt(r.inp)+'</td><td class="num">'+pct1(r.cv.th)+'<small> T-1 '+pct1(r.cv.t1)+'</small></td><td class="num">'+fmt(r.sa.th)+' '+vaPctTxt(r.sa)+'</td><td class="num">'+fmt(r.kh.th)+' '+vaPctTxt(r.kh)+'</td><td>'+(r.why?'<b class="dn">'+esc(r.why)+'</b>':'<span class="t-muted">ổn</span>')+'</td></tr>').join('')+'</tbody></table>'; }
+function vaChanTodo(n){ const C=vaChan(n), w=C.filter(c=>c.loss<0).sort((a,b)=>a.loss-b.loss)[0]; if(!w) return null;
+  const P=vaProg(n).filter(p=>p.ch===w.lab&&p.why).sort((a,b)=>(a.kloss||0)-(b.kloss||0))[0];
+  return ['Kênh <b>'+esc(w.lab)+'</b> hụt GN <b>'+VAF(-w.loss)+'</b> so cùng kỳ ('+VAF(w.gn.th||0)+' '+vaPctTxt(w.gn)+')'+(P?' · nút thắt: <b>'+esc(P.lab)+' – '+esc(P.why)+'</b>':''),
+    P&&/thiếu nguồn/.test(P.why)?'Kế hoạch tăng nguồn '+esc(P.inL)+' kênh '+esc(w.lab)+' (số lượng/ngày, ai làm)':P?'Danh sách '+esc(P.inL)+' chưa chuyển đổi, lý do rớt từng hồ sơ':'Số liệu kênh '+esc(w.lab)+' theo ngày',
+    P&&/thiếu nguồn/.test(P.why)?'Giao chỉ tiêu nguồn theo ngày cho kênh '+esc(w.lab)+', kiểm tra mỗi tối':P?'Rà lại hồ sơ rớt, kèm TP gọi lại KH chưa chốt':'Theo dõi kênh '+esc(w.lab)+' hằng ngày']; }
+
+function vaRow(n,p){ const g=k=>{ try{ return kv(k,n)||{}; }catch(e){ return {}; } };
+  const net=g('net'), gn=g('gnn'), rg=g('rg'), kh=g('khm'), rf=g('rfw'), th=g('thu');
+  const exp=v=>v.mt!=null?v.mt*p:null;
+  const netGap=net.th!=null&&net.mt!=null?exp(net)-net.th:null;               // + = thiếu so nhịp thời gian
+  const gnGap=gn.th!=null&&gn.mt!=null?exp(gn)-gn.th:0;                      // + = GN NET thiếu
+  const rgOver=rg.th!=null&&rg.mt!=null?rg.th-exp(rg):0;                     // + = rút gốc cao hơn nhịp
+  const other=netGap!=null?netGap-Math.max(0,gnGap)-Math.max(0,rgOver):0;     // phần còn lại: RFW, tất toán khác…
+  const khGap=kh.th!=null&&kh.mt!=null?exp(kh)-kh.th:null;
+  const weakCh=(()=>{ const w=vaChan(n).filter(c=>c.loss<0).sort((a,b)=>a.loss-b.loss)[0]; return w?{lab:w.lab,th:w.kh.th,mt:null}:null; })();
+  const rfwBad=rf.th!=null&&rf.mt!=null&&rf.th>rf.mt, thuBad=dataDays().dd>=7&&th.th!=null&&th.mt!=null&&th.th<th.mt-0.03;
+  const parts=[['gn',Math.max(0,gnGap)],['rg',Math.max(0,rgOver)],['ot',Math.max(0,other)]].sort((a,b)=>b[1]-a[1]);
+  return {n,tp:(typeof NETTP!=='undefined'&&NETTP[n])||hsTP(n)||'',net,gn,rg,kh,rf,th,netGap,gnGap,rgOver,other,khGap,weakCh,rfwBad,thuBad,drv:netGap>0?parts[0][0]:null}; }
+function vaData(){ const D=dataDays(), p=D.dd/D.dim; const R=POINTS.map(n=>vaRow(n,p));
+  const gapTot=R.reduce((a,r)=>a+Math.max(0,r.netGap||0),0); const S=R.filter(r=>(r.netGap||0)>0).sort((a,b)=>b.netGap-a.netGap);
+  let cum=0; S.forEach(r=>{ cum+=r.netGap; r.cum=gapTot?cum/gapTot:0; });
+  let cut=S.findIndex(r=>r.cum>=0.8); if(cut<0) cut=S.length-1;
+  const A=S.slice(0,cut+1), B=S.slice(cut+1), C=R.filter(r=>!((r.netGap||0)>0));
+  R.forEach(r=>{ r.grp=A.includes(r)?'A':B.includes(r)?'B':'C'; r.dp=vaDeep(r,D); });
+  const cc={}; S.forEach(r=>{ if(r.dp.con) cc[r.dp.con.k]=(cc[r.dp.con.k]||0)+1; }); const CN={vol:'thiếu khách',tick:'ticket nhỏ',rg:'rò rỉ KH (rút gốc)',ot:'RFW/giảm khác'};
+  const Ccnt=Object.entries(cc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+' PGD '+CN[k]).join(' · ');
+  const Q=R.filter(r=>r.rfwBad&&r.grp!=='A');   // chất lượng: RFW vượt trần luôn phải xử lý, kể cả PGD đang đủ NET
+  const drv={gn:0,rg:0,ot:0}; S.forEach(r=>{ drv.gn+=Math.max(0,r.gnGap); drv.rg+=Math.max(0,r.rgOver); drv.ot+=Math.max(0,r.other); });
+  return {D,p,R,S,A,B,C,Q,gapTot,drv,Ccnt}; }
+/* v26 · Phân tích sâu: khung từ sách quản trị/tài chính
+   - Koch, The 80/20 Principle → số ít PGD & nguyên nhân tạo phần lớn khoảng thiếu
+   - Goldratt, The Goal (TOC) → mỗi PGD chỉ có 1 điểm nghẽn, gỡ nó trước
+   - McChesney/Covey, 4 Disciplines of Execution → chỉ số dẫn dắt (Form, Task) báo trước chỉ số kết quả (NET)
+   - Grove, High Output Management → chỉ số đi cặp: NET phải đi cùng chất lượng (RFW, trễ hạn)
+   - Reichheld, The Loyalty Effect → giữ chân KH (rút gốc) rẻ hơn tìm KH mới
+   - Horngren, Cost Accounting → phân tích chênh lệch lượng × giá: GN = số HĐ × ticket */
+const vaCk=(v,p)=>{ if(v.th==null) return null; if(v.vs!=null&&v.vs>-1) return v.th/(1+v.vs); return v.t1!=null?v.t1*p:null; };
+function vaDeep(r,D){ const p=D.dd/D.dim, left=Math.max(1,D.dim-D.dd), g=k=>vaG(k,r.n);
+  const kh=g('khm'), kq=g('khql'), gn=r.gn, tre=g('tre');
+  // về đích (run-rate)
+  const cur=r.net.th!=null?r.net.th/D.dd:null, need=r.net.mt!=null&&r.net.th!=null?(r.net.mt-r.net.th)/left:null, t1d=r.net.t1!=null?r.net.t1/30:null;
+  // GN = số HĐ × ticket (so cùng kỳ T-1)
+  const N=(kh.th||0)+(kq.th||0), Nck=(vaCk(kh,p)||0)+(vaCk(kq,p)||0), G=gn.th||0, Gck=vaCk(gn,p);
+  let vol=null, tick=null, tk=null, tkck=null;
+  if(Gck!=null&&Nck>=5&&N>=5){ tk=G/N; tkck=Gck/Nck; vol=(N-Nck)*tkck; tick=(tk-tkck)*N; }
+  // dẫn dắt: Form các kênh, Task MKT
+  const F=CH.reduce((o,c,i)=>{ const v=g('c'+i+'form'); o.th+=v.th||0; o.ck+=vaCk(v,p)||0; return o; },{th:0,ck:0});
+  const task=g('x1_0pre'), taskR=task.mt?(task.th||0)/(task.mt*p):null;
+  // giữ chân
+  const rgCk=vaCk(r.rg,p), rgUp=rgCk?(r.rg.th||0)/rgCk-1:null;
+  // điểm nghẽn duy nhất (TOC): chọn tác động lớn nhất tính bằng tiền
+  const C=[];
+  if(vol!=null&&vol<0) C.push({k:'vol',v:-vol,t:'Thiếu khách: số HĐ giải ngân '+fmt(N)+' vs cùng kỳ '+fmt(Nck)+' ('+(Nck?nf0.format((N/Nck-1)*100):'–')+'%)'});
+  if(tick!=null&&tick<0) C.push({k:'tick',v:-tick,t:'Ticket nhỏ: '+nf1.format(tk)+' tr/HĐ vs cùng kỳ '+nf1.format(tkck)+' tr'});
+  if(r.rgOver>0) C.push({k:'rg',v:r.rgOver,t:'Rò rỉ KH: rút gốc vượt nhịp '+VAF(r.rgOver)+(rgUp!=null?' ('+(rgUp>0?'+':'')+nf0.format(rgUp*100)+'% cùng kỳ)':'')});
+  if(r.other>0) C.push({k:'ot',v:r.other,t:'NET bị kéo ngoài GN/rút gốc '+VAF(r.other)+' (RFW, giảm khác)'});
+  C.sort((a,b)=>b.v-a.v);
+  return {cur,need,t1d,left,N,Nck,G,Gck,vol,tick,tk,tkck,F,task,taskR,rgUp,tre,con:r.netGap>0?C[0]:null}; }
+const VABOOK={pareto:'80/20 · Koch',toc:'Điểm nghẽn · Goldratt',lead:'Chỉ số dẫn dắt · 4DX',pair:'Chỉ số đi cặp · Grove',keep:'Giữ chân KH · Reichheld',var:'Lượng × giá · Horngren',run:'Về đích · run-rate'};
+function vaWarn(X){ const W=[], D=X.D;
+  X.R.forEach(r=>{ const d=r.dp, nm='<b>'+esc(short(r.n))+'</b>';
+    // 1. về đích không khả thi nếu giữ nhịp hiện tại
+    // 2. chỉ số đi cặp: NET đủ nhưng chất lượng xấu đi
+    if(r.grp!=='A'&&(r.rfwBad||(D.dd>=7&&d.tre.th!=null&&d.tre.mt!=null&&d.tre.th>d.tre.mt+0.03)))
+      W.push({lv:'crit',b:'pair',s:500,h:nm+': NET '+(r.netGap>0?'thiếu ít':'đủ nhịp')+' nhưng '+(r.rfwBad?'%RFW '+pct2(r.rf.th)+' vượt trần '+pct2(r.rf.mt):'trễ hạn '+pct1(d.tre.th)+' > MT '+pct1(d.tre.mt)),a:'Tăng trưởng đang trả bằng chất lượng: kiểm tra hồ sơ GN mới gần đây, siết thẩm định'});
+    // 3. dẫn dắt: nguồn Form giảm mạnh → GN 1–2 tuần tới sẽ giảm, kể cả PGD đang đủ nhịp
+    if(d.F.ck>20&&d.F.th<d.F.ck*0.75) W.push({lv:r.grp==='C'?'warn':'crit',b:'lead',s:(d.F.ck-d.F.th)*2,h:nm+': Form '+fmt(d.F.th)+' vs cùng kỳ '+fmt(d.F.ck)+' ('+nf0.format((d.F.th/d.F.ck-1)*100)+'%)',a:'Nguồn vào giảm thì 1–2 tuần nữa GN giảm: giao chỉ tiêu Form/ngày ngay từ hôm nay'});
+    if(d.taskR!=null&&d.taskR<0.7&&D.dd>=3) W.push({lv:'warn',b:'lead',s:(1-d.taskR)*100,h:nm+': Task MKT '+fmt(d.task.th)+'/'+fmt(d.task.mt)+' – mới đạt '+pct0(d.taskR)+' nhịp',a:'Task là hành động tạo ra Form: nhắc TP chia Task theo ngày cho từng CV'});
+    // 4. giữ chân
+    if(r.rgOver>0&&d.rgUp!=null&&d.rgUp>0.3&&vaCk(r.rg,X.p)>=30) W.push({lv:'warn',b:'keep',s:r.rgOver,h:nm+': rút gốc '+VAF(r.rg.th)+', +'+nf0.format(d.rgUp*100)+'% so cùng kỳ',a:'Gọi KH vừa tất toán hỏi lý do; mời tái vay KH sắp tất toán trước khi họ đi'});
+    // 5. lượng × giá: ticket co lại
+    if(d.tick!=null&&d.tick<0&&d.vol!=null&&-d.tick>Math.abs(d.vol)&&-d.tick>30) W.push({lv:'warn',b:'var',s:-d.tick,h:nm+': GN hụt do <b>ticket nhỏ</b> ('+nf1.format(d.tk)+' vs '+nf1.format(d.tkck)+' tr/HĐ), mất '+VAF(-d.tick),a:'Rà lại định giá tài sản & tư vấn khoản vay tối đa; ưu tiên KH quay lại có hạn mức cao'}); });
+  const RR=X.A.filter(r=>r.dp.need>0&&(r.dp.cur==null||r.dp.cur<r.dp.need*0.5));
+  if(RR.length) W.push({lv:'crit',b:'run',s:1e6,h:'<b>'+RR.length+' PGD nhóm A</b> đang chạy dưới nửa nhịp cần để về đích: '+RR.map(r=>esc(short(r.n).replace(/^(GLI|KTM) /,''))+' cần '+VAF(r.dp.need)+'/ngày (đang '+VAF(r.dp.cur)+')').join(' · '),a:'Họp riêng từng TP trong hôm nay, chốt kế hoạch GN + giữ chân theo ngày; không chờ review tuần'});
+  const rank={crit:0,warn:1}; return W.sort((a,b)=>rank[a.lv]-rank[b.lv]||b.s-a.s); }
+function vaCore(X){ const D=X.D, R0={n:REGION}; const net=vaG('net',REGION), left=Math.max(1,D.dim-D.dd);
+  const need=net.mt!=null&&net.th!=null?(net.mt-net.th)/left:null, cur=net.th!=null?net.th/D.dd:null;
+  const rd=vaDeep(Object.assign(vaRow(REGION,X.p)),D), ck=net.vs;
+  const S=[];
+  S.push('<b>Về đích:</b> NET khu vực '+VAF(net.th)+' / MT '+VAF(net.mt)+'. Cần <b>'+VAF(need)+'/ngày</b> trong '+left+' ngày còn lại'+(cur!=null?', '+D.dd+' ngày qua '+VAF(cur)+'/ngày':'')+'.'+(ck!=null?' So cùng kỳ T-1: <b class="'+(ck>=0?'up':'dn')+'">'+(ck>0?'+':'')+VAF(ck)+'</b>'+(ck>=0?' (đầu tháng âm là bình thường, đang tốt hơn tháng trước)':' (đang kém hơn tháng trước)')+'.':'')+(net.t1!=null&&net.mt&&net.t1>0&&net.mt/net.t1>3?' ⚠️ MT gấp <b>'+nf0.format(net.mt/net.t1)+' lần</b> NET cả tháng 11 ('+VAF(net.t1)+') – không thể về đích nếu chỉ làm như tháng trước.':''));
+  if(X.gapTot>0) S.push('<b>80/20:</b> '+X.A.length+'/12 PGD ('+X.A.map(r=>esc(short(r.n).replace(/^(GLI|KTM) /,''))).join(', ')+') tạo '+pct0(X.A.reduce((a,r)=>a+r.netGap,0)/X.gapTot)+' khoảng thiếu. Thời gian của anh dồn vào nhóm này.');
+  if(rd.vol!=null) S.push('<b>Lượng × giá (GN NET KV):</b> '+VAF(rd.G)+' vs cùng kỳ '+VAF(rd.Gck)+' → do <b>số HĐ</b> '+(rd.vol>=0?'+':'')+VAF(rd.vol)+' ('+fmt(rd.N)+' vs '+fmt(rd.Nck)+' HĐ), do <b>ticket</b> '+(rd.tick>=0?'+':'')+VAF(rd.tick)+' ('+nf1.format(rd.tk)+' vs '+nf1.format(rd.tkck)+' tr/HĐ). '+(Math.abs(rd.vol)>Math.abs(rd.tick)?'Vấn đề lõi là <b>thiếu khách</b>, không phải khoản vay nhỏ.':'Vấn đề lõi là <b>ticket nhỏ</b>, không phải thiếu khách.'));
+  const C=X.Ccnt; if(C) S.push('<b>Điểm nghẽn phổ biến (TOC):</b> '+C+'.');
+  return S; }
+
+const VADRV={gn:'Thiếu giải ngân NET',rg:'Rút gốc vượt nhịp',ot:'RFW / tất toán khác kéo NET'};
+function vaTodo(r,X){ const L=[];   // [vấn đề, anh cần gì từ PGD, anh làm gì]
+  if(r.drv==='gn') L.push(['GN NET thiếu <b>'+VAF(r.gnGap)+'</b> so nhịp ('+VAF(r.gn.th)+' / MT '+VAF(r.gn.mt)+')'+(r.dp&&r.dp.vol!=null?' · so cùng kỳ: số HĐ '+(r.dp.vol>=0?'+':'')+VAF(r.dp.vol)+', ticket '+(r.dp.tick>=0?'+':'')+VAF(r.dp.tick):''),
+    'Danh sách KH tiềm năng & KH đáo hạn có thể tái vay, kế hoạch GN từng ngày đến hết tuần'+(r.weakCh?' · kênh hụt nhất: <b>'+esc(r.weakCh.lab)+'</b>':''),
+    'Gọi TP chốt số GN theo ngày; dồn nguồn khách'+(r.weakCh?' kênh '+esc(r.weakCh.lab):'')+'; duyệt nhanh hồ sơ tồn']);
+  if(r.drv==='rg'||(r.rgOver>0&&r.drv!=='rg'&&r.rgOver>=0.3*(r.netGap||0))) L.push(['Rút gốc cao hơn nhịp <b>'+VAF(r.rgOver)+'</b> ('+VAF(r.rg.th)+' / trần '+VAF(r.rg.mt)+')',
+    'Danh sách HĐ đã & sắp tất toán trong tuần, lý do tất toán (trả hết, chuyển nơi khác, cần vốn…)',
+    'Chỉ đạo giữ chân: mời tái vay/topup KH sắp tất toán; xem KH tất toán sớm có rơi vào đối thủ không']);
+  if(r.drv==='ot') L.push(['NET bị kéo <b>'+VAF(r.other)+'</b> ngoài GN và rút gốc (RFW, khoản giảm khác)',
+    'Danh sách KH B0–B1 & khoản quá hạn đang treo; số back roll trong ngày',
+    'Đôn thu B0–B1 theo ngày; kiểm tra lại các khoản giảm dư nợ bất thường']);
+  { const c=vaChanTodo(r.n); if(c&&r.netGap>0) L.splice(1,0,c); }
+  if(r.rfwBad) L.push(['%RFW <b>'+pct2(r.rf.th)+'</b> vượt trần '+pct2(r.rf.mt),
+    'Danh sách KH quá hạn theo nhóm nợ, người phụ trách từng KH',
+    '<b>Không đánh đổi chất lượng lấy NET</b>: ưu tiên thu hồi trước khi đẩy GN mới']);
+  if(r.thuBad) L.push(['TLT thu DPD0 <b>'+pct1(r.th.th)+'</b> thấp hơn MT '+pct1(r.th.mt),
+    'Lịch thu nợ đến hạn 3 ngày tới', 'Nhắc TP chia lịch gọi nhắc trước hạn 1–2 ngày']);
+  if(!L.length&&r.khGap>0) L.push(['KH mới chậm nhịp '+nf0.format(Math.round(r.khGap))+' KH','Danh sách KH hẹn ra PGD','Đẩy kênh '+esc((r.weakCh||{}).lab||'yếu nhất')]);
+  return L; }
+function vaCard(r,i,X){ const T=vaTodo(r,X), urg=r.grp==='A'?'crit':r.rfwBad?'crit':'warn';
+  return '<div class="vac '+r.grp.toLowerCase()+'"><div class="vah"><span class="var">'+(i+1)+'</span>'+tpImg(r.n,'va')+'<div class="van"><b>'+esc(short(r.n))+'</b><small>'+esc(r.tp)+'</small></div>'+
+    '<div class="vam"><span class="pill '+urg+'">NET '+VAF(r.net.th)+' / nhịp '+VAF(r.net.mt*X.p)+'</span>'+(r.netGap>0?'<small>thiếu <b>'+VAF(r.netGap)+'</b>'+(r.cum!=null?' · lũy kế '+pct0(r.cum)+' khoảng thiếu KV':'')+'</small>':'<small>đủ nhịp NET</small>')+'</div></div>'+
+    (r.dp.con?'<div class="vadrv"><span class="vbk">'+VABOOK.toc+'</span> Điểm nghẽn: <b>'+r.dp.con.t+'</b></div>':'')+(r.dp.need>0?'<div class="vadrv"><span class="vbk">'+VABOOK.run+'</span> Cần <b>'+VAF(r.dp.need)+'/ngày</b> × '+r.dp.left+' ngày · đang '+VAF(r.dp.cur)+'/ngày'+(r.dp.t1d!=null?' · T11 bình quân '+VAF(r.dp.t1d)+'/ngày':'')+'</div>':'')+vaChanTable(r.n,1)+
+    '<div class="vat">'+T.map(t=>'<div class="vit"><div class="vq">'+t[0]+'</div><div class="vk"><span>Anh cần từ PGD</span><div>'+t[1]+'</div></div><div class="vk do"><span>Anh làm</span><div>'+t[2]+'</div></div></div>').join('')+'</div></div>'; }
+function vaPareto(X){ if(!X.S.length) return ''; const mx=X.S[0].netGap;
+  return '<div class="vapr">'+X.S.map(r=>'<div class="vprow '+r.grp.toLowerCase()+'"><span class="vpn">'+esc(short(r.n))+'</span><span class="vpb"><i style="width:'+Math.max(3,r.netGap/mx*100)+'%"></i></span><span class="vpv num">'+VAF(r.netGap)+'</span><span class="vpc num">'+pct0(r.cum)+'</span></div>').join('')+
+    '<div class="vprow hd"><span></span><span class="t-muted">khoảng thiếu NET so nhịp</span><span class="t-muted">thiếu</span><span class="t-muted">lũy kế</span></div></div>'; }
+function renderVA(){ const box=$('vaBox'); if(!box) return; if(!(USER&&USER.role==='admin')){ box.innerHTML='<div class="panel"><p class="t-muted">Trang này chỉ dành cho QLKV.</p></div>'; return; }
+  const X=vaData(), D=X.D, sh=X.gapTot?X.A.reduce((a,r)=>a+r.netGap,0)/X.gapTot:0, dt=X.drv.gn+X.drv.rg+X.drv.ot||1;
+  const top3=[...X.A,...X.Q].slice(0,3).map(r=>{ const t=vaTodo(r,X)[0]; return t?'<li><b>'+esc(short(r.n))+'</b>: '+t[2]+'</li>':''; }).join('');
+  box.innerHTML='<div class="panel vahead"><div><h2>Việc anh cần làm · '+esc(META.asof||'')+'</h2><p class="t-muted">Đã qua '+D.dd+'/'+D.dim+' ngày ('+pct0(X.p)+' thời gian tháng '+D.mm+') · so số thực hiện với nhịp thời gian. Nguyên tắc <b>80/20</b>: tập trung vào số ít PGD tạo ra phần lớn khoảng thiếu NET.</p></div></div>'+
+    '<div class="panel vacore"><div class="ph"><h2>🎯 Cái lõi hôm nay</h2></div><ol>'+vaCore(X).map(t=>'<li>'+t+'</li>').join('')+'</ol></div>'+
+    (W=>'<div class="panel"><div class="ph"><h2>🚨 Cảnh báo cho anh <small class="t-muted">('+W.filter(w=>w.lv==="crit").length+' đỏ · '+W.filter(w=>w.lv==="warn").length+' cam)</small></h2></div><div class="vaw">'+(W.slice(0,10).map(w=>'<div class="vwi '+w.lv+'"><span class="vbk">'+VABOOK[w.b]+'</span><div class="vwh">'+w.h+'</div><div class="vwa">→ '+w.a+'</div></div>').join('')||'<p class="t-muted">Không có cảnh báo.</p>')+(W.length>10?'<p class="t-muted">+'+(W.length-10)+' cảnh báo nhỏ hơn.</p>':'')+'</div></div>')(vaWarn(X))+
+    '<div class="grid2 va2"><div class="panel"><div class="ph"><h2>80/20 · Ai tạo ra khoảng thiếu NET</h2></div>'+
+      (X.gapTot>0?'<p class="vabig"><b>'+X.A.length+'/12 PGD</b> tạo ra <b>'+pct0(sh)+'</b> khoảng thiếu NET của khu vực ('+VAF(X.gapTot)+'). Làm với nhóm này trước.</p>'+vaPareto(X):'<p class="vabig">🎉 Cả 12 PGD đang đủ nhịp Tăng NET.</p>')+'</div>'+
+    '<div class="panel"><div class="ph"><h2>Khoảng thiếu NET đến từ đâu</h2></div><div class="vadt">'+
+      [['gn','Thiếu GN NET'],['rg','Rút gốc vượt nhịp'],['ot','RFW / giảm khác']].map(([k,l])=>'<div><span>'+l+'</span><b class="num">'+VAF(X.drv[k])+'</b><i style="width:'+(X.drv[k]/dt*100)+'%"></i><small>'+pct0(X.drv[k]/dt)+'</small></div>').join('')+'</div>'+
+      '<h4 class="vah4">3 việc anh làm hôm nay</h4><ol class="vatop">'+(top3||'<li>Không có việc gấp, giữ nhịp và theo dõi chất lượng.</li>')+'</ol></div></div>'+
+    '<div class="vafull"><div class="panel"><div class="ph"><h2>Kênh bán · toàn khu vực</h2></div>'+vaChanTable(REGION)+'<p class="foot">Kênh chưa có MT tháng nên so với <b>cùng kỳ tháng trước</b>. Dòng tô đỏ = kênh hụt GN nhiều nhất.</p></div>'+
+    '<div class="panel"><div class="ph"><h2>Chi tiết kênh · nút thắt ở đâu</h2></div>'+vaProgTable(REGION)+'<p class="foot">Nút thắt: KHM giảm vì <b>thiếu nguồn</b> (Form/AppForm/QO giảm &gt;10%) hay vì <b>chuyển đổi</b> thấp hơn T-1.</p></div></div>'+
+    '<h3 class="q4h">🔴 Nhóm A · làm trước <small>('+X.A.length+' PGD = '+pct0(sh)+' khoảng thiếu NET)</small></h3><div class="vacs">'+(X.A.map((r,i)=>vaCard(r,i,X)).join('')||'<p class="t-muted">Không có.</p>')+'</div>'+
+    (X.Q.length?'<h3 class="q4h">⚠️ Chất lượng · xử lý song song <small>(RFW vượt trần, dù NET đủ hoặc thiếu ít)</small></h3><div class="vacs">'+X.Q.map((r,i)=>vaCard(r,i,X)).join('')+'</div>':'')+
+    '<h3 class="q4h">🟠 Nhóm B · giao TP tự xử lý, anh kiểm tra cuối tuần <small>('+X.B.length+' PGD)</small></h3><div class="vab">'+(X.B.map(r=>'<span class="pill warn">'+esc(short(r.n))+' · thiếu '+VAF(r.netGap)+(r.drv?' · '+VADRV[r.drv].toLowerCase():'')+'</span>').join(' ')||'<span class="t-muted">Không có.</span>')+'</div>'+
+    '<h3 class="q4h">🟢 Nhóm C · đủ nhịp NET, chỉ cần ghi nhận <small>('+X.C.length+' PGD)</small></h3><div class="vab">'+(X.C.map(r=>'<span class="pill good">'+esc(short(r.n))+' · NET '+VAF(r.net.th)+'</span>').join(' ')||'<span class="t-muted">Chưa có.</span>')+'</div>'+
+    '<p class="foot">Cách tính: nhịp = MT tháng × số ngày đã qua / số ngày trong tháng. Khoảng thiếu NET = nhịp − thực hiện, tách thành phần thiếu GN NET, rút gốc vượt nhịp và phần còn lại (RFW, giảm khác). Nhóm A = các PGD cộng dồn đến 80% tổng khoảng thiếu (Pareto). RFW vượt trần luôn được đưa lên vì không đánh đổi chất lượng lấy NET.</p><div class="panel vabooks"><h4>Khung phân tích dùng trong trang</h4><ul><li><b>80/20 – Richard Koch, <i>The 80/20 Principle</i>:</b> số ít PGD/nguyên nhân tạo phần lớn kết quả → xếp nhóm A/B/C.</li><li><b>Điểm nghẽn – Eliyahu Goldratt, <i>The Goal</i>:</b> hệ thống chỉ chạy nhanh bằng khâu chậm nhất → mỗi PGD chỉ chỉ ra 1 điểm nghẽn, quy ra tiền.</li><li><b>Chỉ số dẫn dắt – McChesney, Covey &amp; Huling, <i>The 4 Disciplines of Execution</i>:</b> NET là chỉ số kết quả (biết khi đã muộn); Form, Task là chỉ số dẫn dắt (báo trước 1–2 tuần).</li><li><b>Chỉ số đi cặp – Andy Grove, <i>High Output Management</i>:</b> mỗi chỉ tiêu số lượng phải đi cùng chỉ tiêu chất lượng → NET đi cùng RFW, trễ hạn.</li><li><b>Giữ chân – Frederick Reichheld, <i>The Loyalty Effect</i>:</b> giữ KH cũ rẻ hơn tìm KH mới → rút gốc là rò rỉ cần chặn.</li><li><b>Lượng × giá – Horngren, <i>Cost Accounting</i>:</b> tách chênh lệch GN thành do số HĐ và do ticket.</li></ul></div>'; }
+function render(){ if(!booted) return; syncBar(); try{ renderStale(); }catch(e){} ({va:renderVA,tq:renderOverview,hs:()=>{renderHS();renderHSPro();},xh:()=>{renderXH();renderHeat();},kt:renderKT,dn:renderDN,tt:renderTT,ck:renderCK,hd:renderHD,bb:renderBB,gn:renderGN,kn:renderKN,pt:renderPT,dt:renderDT,mb:renderMB,q4:renderQ4,ht:renderHT,nr:renderNR,rm:renderRM,raw:renderRaw,nk:renderNK,cb:renderCB,no:renderNO})[view](); if(view==='hs') renderNotes(); if($('hsTbl')) $('hsTbl').classList.toggle('nohist',!HIST.length); const sec=$('v-'+view); if(sec){ sec.querySelectorAll('.tiles').forEach(t=>t.style.setProperty('--n',t.children.length)); countUp(sec); tilt(sec); } }
 function show(v){ const changed=view!==v; view=v;
   document.querySelectorAll('.navbtn').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
   document.querySelectorAll('.bn').forEach(b=>b.setAttribute('aria-current',(b.dataset.grp||'').split(' ').includes(v)?'page':'false'));
@@ -1832,7 +1982,7 @@ function boot(SRC, meta){ const prev=sel>=0?POINTS[sel]:null; loadData(SRC, meta
   const rv=$('rawPick').value; $('rawPick').innerHTML=Object.entries(TB).map(([k,t])=>'<option value="'+esc(k)+'">'+esc(t.name)+'</option>').join(''); if(rv&&TB[rv]) $('rawPick').value=rv;
   deriveAll(); booted=true; applyRole(); rdCheck(); try{ ckPrefetch(); }catch(e){}
   if(USER&&USER.role==='pgd'&&sel<0&&POINTS.length) sel=0; $('pick').value=String(sel); }
-const VIEWS=['tq','nr','ht','rm','hs','ck','hd','bb','xh','cb','q4','dn','tt','gn','kn','pt','dt','mb','no','kt','raw','nk'];
+const VIEWS=['tq','va','nr','ht','rm','hs','ck','hd','bb','xh','cb','q4','dn','tt','gn','kn','pt','dt','mb','no','kt','raw','nk'];
 let start='tq'; try{ const h=location.hash.slice(1); const s=localStorage.getItem('kpi55-view'); if(VIEWS.includes(h)) start=h; else if(VIEWS.includes(s)) start=s; }catch(e){}
 function startView(){ const q=new URLSearchParams(location.search).get('pgd');
   if(q){ const i=POINTS.findIndex(n=>matchPgd(n,q)); if(i>=0){ sel=i; $('pick').value=String(i); start='hs'; } }

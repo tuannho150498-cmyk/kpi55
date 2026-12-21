@@ -91,3 +91,7 @@ Luôn **Triển khai → Quản lý triển khai → Phiên bản mới**, nếu
 | Nút Google báo origin không hợp lệ | Thêm đúng `https://<tên>.github.io` vào Authorized JavaScript origins (không có `/kpi55`) |
 | Email chưa được cấp quyền | Thêm email vào tab Users, Kích hoạt = TRUE |
 | Không tải được số | Kiểm tra quyền Apps Script, triển khai lại Phiên bản mới |
+
+## Báo cáo kinh doanh (bộ 14 slide, chỉ Admin)
+Menu **Tổng hợp → Báo cáo kinh doanh** (chỉ tài khoản admin thấy): bộ 14 slide "Báo cáo kinh doanh KV 5.5" do bot Mèo dựng từ Power BI mỗi sáng (cùng lúc Phân tích PGD) rồi đẩy lên Apps Script. Có nút **Trình chiếu toàn màn hình** (phím ← → lật slide, F toàn màn hình, Esc thoát), **Mở tab mới**, và nút In/PDF trong khung slide.
+Cài đặt: làm theo hướng dẫn ở đầu `backend/BaoCaoKD.gs` (dán file, thêm khoá `BCKD_KEY` lấy trên HUD Mèo `/panel/kpi55`, thêm 2 dòng vào `doPost`, triển khai phiên bản mới). Cam kết MT tháng + hành động (slide Cam kết) anh sửa trên HUD Mèo `/panel/kpi55`.

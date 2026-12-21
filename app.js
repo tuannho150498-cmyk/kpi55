@@ -182,7 +182,7 @@ function chooser(where){ const host=document.querySelector('[data-chooser="'+whe
 
 /* ---------- TỔNG QUAN ---------- */
 const GPAGE=['dn','gn','dt','mb','kn'];
-const PAGES={va:'Việc anh cần làm',rm:'Review KQKD tháng',nr:'Báo cáo NET ngày',ht:'Review KQKD tuần',q4:'Bộ KPI Q4/2026',no:'Cảnh báo nợ',tq:'Tổng quan',hs:'Hồ sơ PGD',xh:'Xếp hạng PGD',cb:'Cơ hội & Cảnh báo',dn:'DPD0 · NET · TLT · RFW',tt:'Tăng trưởng DPD0',ck:'Cam kết chỉ tiêu',hd:'Hành động chuẩn',bb:'Biên bản làm việc',gn:'GN NET · KHM',kn:'Kênh bán',pt:'Chi tiết kênh',dt:'Bảo hiểm',nk:'Ai đã xem',mb:'MBBank',kt:'Kiểm tra dữ liệu',raw:'Dữ liệu gốc'};
+const PAGES={va:'Việc anh cần làm',kd:'Báo cáo kinh doanh',rm:'Review KQKD tháng',nr:'Báo cáo NET ngày',ht:'Review KQKD tuần',q4:'Bộ KPI Q4/2026',no:'Cảnh báo nợ',tq:'Tổng quan',hs:'Hồ sơ PGD',xh:'Xếp hạng PGD',cb:'Cơ hội & Cảnh báo',dn:'DPD0 · NET · TLT · RFW',tt:'Tăng trưởng DPD0',ck:'Cam kết chỉ tiêu',hd:'Hành động chuẩn',bb:'Biên bản làm việc',gn:'GN NET · KHM',kn:'Kênh bán',pt:'Chi tiết kênh',dt:'Bảo hiểm',nk:'Ai đã xem',mb:'MBBank',kt:'Kiểm tra dữ liệu',raw:'Dữ liệu gốc'};
 const sc=s=>s[1]==='solid'?'crit':s[1];
 const wide=()=>window.matchMedia('(min-width:1024px)').matches;
 const openG=new Set([0,1]);
@@ -578,11 +578,11 @@ function renderKT(){ const out=[], Rg=REGION;
 function snapshotRows(){ const rows=[]; [REGION,...POINTS].forEach(n=>K.forEach(d=>{ const v=kv(d.k,n); if(v.th==null&&v.mt==null) return; rows.push([d.k,d.label,n,v.t1,v.mt,v.th,v.ht,v.vs]); })); return rows; }
 function applyRole(){ const pgd=USER&&USER.role==='pgd', adm=!USER||USER.role==='admin';
   document.querySelectorAll('.navbtn[data-v="xh"],.navbtn[data-v="nr"]').forEach(b=>b.hidden=pgd);
-  document.querySelectorAll('.navbtn[data-v="va"],.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
+  document.querySelectorAll('.navbtn[data-v="va"],.navbtn[data-v="kd"],.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
   document.querySelectorAll('.navbtn[data-v="cb"]').forEach(b=>b.hidden=!rdOk());
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
-  if(pgd&&view==='xh') view='hs'; if(!adm&&(view==='kt'||view==='raw'||view==='nk'||view==='bb')) view='tq'; if(view==='cb'&&!rdOk()) view='tq'; }
+  if(pgd&&view==='xh') view='hs'; if(!adm&&(view==='kd'||view==='kt'||view==='raw'||view==='nk'||view==='bb')) view='tq'; if(view==='cb'&&!rdOk()) view='tq'; }
 
 
 /* ---------- v4: thẻ chỉ số, biểu đồ dọc cho điện thoại, thanh chọn PGD ---------- */
@@ -1959,7 +1959,27 @@ function renderVA(){ const box=$('vaBox'); if(!box) return; if(!(USER&&USER.role
     '<h3 class="q4h">🟠 Nhóm B · giao TP tự xử lý, anh kiểm tra cuối tuần <small>('+X.B.length+' PGD)</small></h3><div class="vab">'+(X.B.map(r=>'<span class="pill warn">'+esc(short(r.n))+' · thiếu '+VAF(r.netGap)+(r.drv?' · '+VADRV[r.drv].toLowerCase():'')+'</span>').join(' ')||'<span class="t-muted">Không có.</span>')+'</div>'+
     '<h3 class="q4h">🟢 Nhóm C · đủ nhịp NET, chỉ cần ghi nhận <small>('+X.C.length+' PGD)</small></h3><div class="vab">'+(X.C.map(r=>'<span class="pill good">'+esc(short(r.n))+' · NET '+VAF(r.net.th)+'</span>').join(' ')||'<span class="t-muted">Chưa có.</span>')+'</div>'+
     '<p class="foot">Cách tính: nhịp = MT tháng × số ngày đã qua / số ngày trong tháng. Khoảng thiếu NET = nhịp − thực hiện, tách thành phần thiếu GN NET, rút gốc vượt nhịp và phần còn lại (RFW, giảm khác). Nhóm A = các PGD cộng dồn đến 80% tổng khoảng thiếu (Pareto). RFW vượt trần luôn được đưa lên vì không đánh đổi chất lượng lấy NET.</p><div class="panel vabooks"><h4>Khung phân tích dùng trong trang</h4><ul><li><b>80/20 – Richard Koch, <i>The 80/20 Principle</i>:</b> số ít PGD/nguyên nhân tạo phần lớn kết quả → xếp nhóm A/B/C.</li><li><b>Điểm nghẽn – Eliyahu Goldratt, <i>The Goal</i>:</b> hệ thống chỉ chạy nhanh bằng khâu chậm nhất → mỗi PGD chỉ chỉ ra 1 điểm nghẽn, quy ra tiền.</li><li><b>Chỉ số dẫn dắt – McChesney, Covey &amp; Huling, <i>The 4 Disciplines of Execution</i>:</b> NET là chỉ số kết quả (biết khi đã muộn); Form, Task là chỉ số dẫn dắt (báo trước 1–2 tuần).</li><li><b>Chỉ số đi cặp – Andy Grove, <i>High Output Management</i>:</b> mỗi chỉ tiêu số lượng phải đi cùng chỉ tiêu chất lượng → NET đi cùng RFW, trễ hạn.</li><li><b>Giữ chân – Frederick Reichheld, <i>The Loyalty Effect</i>:</b> giữ KH cũ rẻ hơn tìm KH mới → rút gốc là rò rỉ cần chặn.</li><li><b>Lượng × giá – Horngren, <i>Cost Accounting</i>:</b> tách chênh lệch GN thành do số HĐ và do ticket.</li></ul></div>'; }
-function render(){ if(!booted) return; syncBar(); try{ renderStale(); }catch(e){} ({va:renderVA,tq:renderOverview,hs:()=>{renderHS();renderHSPro();},xh:()=>{renderXH();renderHeat();},kt:renderKT,dn:renderDN,tt:renderTT,ck:renderCK,hd:renderHD,bb:renderBB,gn:renderGN,kn:renderKN,pt:renderPT,dt:renderDT,mb:renderMB,q4:renderQ4,ht:renderHT,nr:renderNR,rm:renderRM,raw:renderRaw,nk:renderNK,cb:renderCB,no:renderNO})[view](); if(view==='hs') renderNotes(); if($('hsTbl')) $('hsTbl').classList.toggle('nohist',!HIST.length); const sec=$('v-'+view); if(sec){ sec.querySelectorAll('.tiles').forEach(t=>t.style.setProperty('--n',t.children.length)); countUp(sec); tilt(sec); } }
+function render(){ if(!booted) return; syncBar(); try{ renderStale(); }catch(e){} ({va:renderVA,kd:renderKD,tq:renderOverview,hs:()=>{renderHS();renderHSPro();},xh:()=>{renderXH();renderHeat();},kt:renderKT,dn:renderDN,tt:renderTT,ck:renderCK,hd:renderHD,bb:renderBB,gn:renderGN,kn:renderKN,pt:renderPT,dt:renderDT,mb:renderMB,q4:renderQ4,ht:renderHT,nr:renderNR,rm:renderRM,raw:renderRaw,nk:renderNK,cb:renderCB,no:renderNO})[view](); if(view==='hs') renderNotes(); if($('hsTbl')) $('hsTbl').classList.toggle('nohist',!HIST.length); const sec=$('v-'+view); if(sec){ sec.querySelectorAll('.tiles').forEach(t=>t.style.setProperty('--n',t.children.length)); countUp(sec); tilt(sec); } }
+/* ---------- v27: "Báo cáo kinh doanh" – bộ 14 slide Mèo dựng từ Power BI mỗi sáng (chỉ Admin), xem / trình chiếu toàn màn hình ---------- */
+let KD=null, KDload=false, KDerr='';
+async function kdFetch(force){ if(KDload||!window.kpiApi) return; KDload=true; KDerr=''; renderKD();
+  try{ const j=await window.kpiApi('bckd',{op:'get'}); KD=j.html?{html:j.html,date:j.date||'',at:j.at||''}:null; if(!KD) KDerr='Chưa có báo cáo. Mèo tự đẩy lên mỗi khi Power BI có số mới.'; }
+  catch(e){ KDerr=e.message; } KDload=false; if(view==='kd') renderKD(); }
+function kdFs(){ const f=$('kdFrame'); if(!f) return; const d=document; if(d.fullscreenElement||d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; }
+  (f.requestFullscreen||f.webkitRequestFullscreen||function(){ toast('Trình duyệt không hỗ trợ toàn màn hình'); }).call(f); try{ f.contentWindow.focus(); }catch(e){} }
+function kdOpen(){ if(!KD) return; const w=window.open('','_blank'); if(!w){ toast('Trình duyệt chặn mở tab mới'); return; } w.document.open(); w.document.write(KD.html); w.document.close(); }
+function renderKD(){ const box=$('kdBox'); if(!box) return;
+  if(!(USER&&USER.role==='admin')){ box.innerHTML='<div class="panel"><p>Chỉ Admin xem được trang này.</p></div>'; return; }
+  if(!KD&&!KDload&&!KDerr){ kdFetch(); return; }
+  const head='<div class="panel" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><div><h2 style="margin:0">Báo cáo kinh doanh · KV 5.5</h2><p class="t-muted" style="margin:4px 0 0">'+
+    (KD?'Số đến '+esc(KD.date.split('-').reverse().join('/'))+(KD.at?' · Mèo cập nhật '+esc(KD.at):''):'')+(KDload?' · đang tải…':'')+'</p></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="kdRe">Làm mới</button><button type="button" class="btn" id="kdTab"'+(KD?'':' disabled')+'>Mở tab mới</button><button type="button" class="btn primary" id="kdFs"'+(KD?'':' disabled')+'>⛶ Trình chiếu toàn màn hình</button></div></div>';
+  const body=KD?'<div class="panel" style="padding:0;overflow:hidden;background:#1b2420"><iframe id="kdFrame" title="Báo cáo kinh doanh" sandbox="allow-scripts allow-modals" allow="fullscreen" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0;background:#1b2420"></iframe></div><p class="t-muted">Lật slide: phím ← → hoặc chạm trái/phải · F = toàn màn hình · Esc để thoát.</p>'
+    :'<div class="panel"><p>'+esc(KDerr||'Đang tải báo cáo…')+'</p></div>';
+  box.innerHTML=head+body;
+  if(KD){ const f=$('kdFrame'); f.srcdoc=KD.html; }
+  $('kdRe').onclick=()=>{ KD=null; KDerr=''; kdFetch(true); };
+  const fb=$('kdFs'); if(fb) fb.onclick=kdFs; const tb=$('kdTab'); if(tb) tb.onclick=kdOpen; }
 function show(v){ const changed=view!==v; view=v;
   document.querySelectorAll('.navbtn').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
   document.querySelectorAll('.bn').forEach(b=>b.setAttribute('aria-current',(b.dataset.grp||'').split(' ').includes(v)?'page':'false'));
@@ -1982,7 +2002,7 @@ function boot(SRC, meta){ const prev=sel>=0?POINTS[sel]:null; loadData(SRC, meta
   const rv=$('rawPick').value; $('rawPick').innerHTML=Object.entries(TB).map(([k,t])=>'<option value="'+esc(k)+'">'+esc(t.name)+'</option>').join(''); if(rv&&TB[rv]) $('rawPick').value=rv;
   deriveAll(); booted=true; applyRole(); rdCheck(); try{ ckPrefetch(); }catch(e){}
   if(USER&&USER.role==='pgd'&&sel<0&&POINTS.length) sel=0; $('pick').value=String(sel); }
-const VIEWS=['tq','va','nr','ht','rm','hs','ck','hd','bb','xh','cb','q4','dn','tt','gn','kn','pt','dt','mb','no','kt','raw','nk'];
+const VIEWS=['tq','va','kd','nr','ht','rm','hs','ck','hd','bb','xh','cb','q4','dn','tt','gn','kn','pt','dt','mb','no','kt','raw','nk'];
 let start='tq'; try{ const h=location.hash.slice(1); const s=localStorage.getItem('kpi55-view'); if(VIEWS.includes(h)) start=h; else if(VIEWS.includes(s)) start=s; }catch(e){}
 function startView(){ const q=new URLSearchParams(location.search).get('pgd');
   if(q){ const i=POINTS.findIndex(n=>matchPgd(n,q)); if(i>=0){ sel=i; $('pick').value=String(i); start='hs'; } }

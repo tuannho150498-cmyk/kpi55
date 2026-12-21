@@ -14,10 +14,9 @@
  * 4) Triển khai → Quản lý triển khai → sửa (bút chì) → Phiên bản mới → Triển khai (link /exec giữ nguyên).
  * 5) Trên HUD Mèo bấm "Đẩy lại KPI55 ngay" để thử; vào KPI55 → menu "Báo cáo kinh doanh".
  *
- * Lưu trữ: 1 file HTML trong Drive của anh ("KPI55 – Báo cáo kinh doanh.html"), ghi đè mỗi lần Mèo đẩy.
+ * Lưu trữ: tab ẩn "BaoCaoKD" trong file Quản trị KPI55 (không cần thêm quyền Drive), ghi đè mỗi lần Mèo đẩy.
  * Quyền xem: chỉ tài khoản vai trò admin trong tab Users. Mèo chỉ ghi được khi đúng khoá BCKD_KEY.
  */
-const BCKD_NAME_ = 'KPI55 – Báo cáo kinh doanh.html';
 const BCKD_MAX_ = 4 * 1024 * 1024; // trang tối đa 4 MB
 
 function bckdPushOut_(req) {
@@ -33,13 +32,25 @@ function bckdSame_(a, b) {
   return d === 0;
 }
 
-function bckdFile_() {
-  const props = PropertiesService.getScriptProperties();
-  const id = props.getProperty('BCKD_FILE_ID');
-  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) { /* tạo lại */ } }
-  const f = DriveApp.createFile(BCKD_NAME_, '<!doctype html><title>Báo cáo kinh doanh</title>', MimeType.HTML);
-  props.setProperty('BCKD_FILE_ID', f.getId());
-  return f;
+// Luu trong file Quan tri KPI55 (tab an "BaoCaoKD"), cat 45.000 ky tu/o -> khong can them quyen Drive
+const BCKD_CHUNK_ = 45000;
+function bckdSheet_() {
+  const ss = adminSS_();
+  let sh = ss.getSheetByName('BaoCaoKD');
+  if (!sh) { sh = ss.insertSheet('BaoCaoKD'); sh.hideSheet(); }
+  return sh;
+}
+function bckdWrite_(html) {
+  const sh = bckdSheet_(), rows = [];
+  for (let i = 0; i < html.length; i += BCKD_CHUNK_) rows.push(['~' + html.slice(i, i + BCKD_CHUNK_)]); // '~' dau o: khong bao gio thanh cong thuc
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, 1).setNumberFormat('@').setValues(rows);
+  return rows.length;
+}
+function bckdRead_() {
+  const sh = bckdSheet_(), n = sh.getLastRow();
+  if (!n) return '';
+  return sh.getRange(1, 1, n, 1).getValues().map(r => String(r[0]).slice(1)).join('');
 }
 
 function bckdPush_(req) {
@@ -55,7 +66,7 @@ function bckdPush_(req) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    bckdFile_().setContent(html);
+    bckdWrite_(html);
     props.setProperties({ BCKD_DATE: date, BCKD_AT: Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'HH:mm dd/MM/yyyy') });
   } finally { lock.releaseLock(); }
   return { ok: true, date: date };
@@ -68,5 +79,5 @@ function bckdGet_(user, req) {
   const at = props.getProperty('BCKD_AT') || '';
   if (!date) return { ok: true, html: '', date: '', at: '' };
   if (req && req.op === 'meta') return { ok: true, date: date, at: at };
-  return { ok: true, html: bckdFile_().getBlob().getDataAsString('UTF-8'), date: date, at: at };
+  return { ok: true, html: bckdRead_(), date: date, at: at };
 }

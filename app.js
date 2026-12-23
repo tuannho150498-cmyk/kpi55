@@ -2052,6 +2052,9 @@ function navRegroup(){ const on=isIcon(); document.body.classList.toggle('iconna
   NAVG.forEach(g=>{ const d=document.createElement('div'); d.className='navg'+(g.k==='dh'?' dhg':''); d.dataset.g=g.k; d.innerHTML='<h4>'+esc(g.n)+'</h4>'; g.v.forEach(v=>{ const b=btn(v); if(b) d.appendChild(b); }); frag.appendChild(d); });
   list.querySelectorAll('.navbtn').forEach(b=>{ const d=frag.lastChild; d.appendChild(b); }); // mục lạ (nếu có) vào Quản trị
   list.innerHTML=''; list.appendChild(frag);
+  list.querySelectorAll('.navg[data-g]').forEach(d=>{ const h=d.querySelector('h4'); if(!h) return; const n=d.querySelectorAll('.navbtn').length;
+    h.setAttribute('role','button'); h.tabIndex=0; h.innerHTML='<span>'+h.textContent+'</span><i class="ncnt"></i><b class="nchev" aria-hidden="true">›</b>';
+    const tg=()=>{ d.classList.toggle('nopen'); }; h.addEventListener('click',tg); h.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } }); });
   PAGES.dn='NET · DPD0 · TLT · RFW'; const dn=btn('dn')||list.querySelector('.navbtn[data-v="dn"]'); if(dn){ const sp=dn.querySelector('span'); if(sp) sp.textContent=PAGES.dn; }
   // thanh dưới điện thoại: Hôm nay · Chỉ tiêu · PGD · Review · Thêm
   const BN=[['tq','tq va nr cb no','Hôm nay','hn'],['dn','q4 dn tt gn mb dt','Chỉ tiêu','ct'],['hs','hs xh','PGD','pg'],['ht','ht rm ck hd bb','Review','rv']];
@@ -2071,7 +2074,9 @@ function navRail(){ const side=$('side'); if(!side) return; let r=$('rail');
     '<span class="rgrow"></span><button type="button" class="rbtn ruser" data-g="me" title="Tài khoản"><b>'+esc(ini)+'</b></button>';
   r.querySelectorAll('.rbtn').forEach(b=>{ b.addEventListener('click',()=>railOpen(b,true)); b.addEventListener('mouseenter',()=>{ if(matchMedia('(hover:hover)').matches) railOpen(b,false); }); });
   railMark(); }
-function railMark(){ const r=$('rail'); if(!r) return; const g=NAVG.find(x=>x.v.includes(view)); r.querySelectorAll('.rbtn').forEach(b=>b.classList.toggle('on',!!g&&b.dataset.g===g.k)); }
+function navAcc(){ if(!isIcon()) return; const g=NAVG.find(x=>x.v.includes(view));
+  document.querySelectorAll('.navlist .navg[data-g]').forEach(d=>{ d.classList.toggle('nopen',!!g&&d.dataset.g===g.k); const c=d.querySelector('.ncnt'); if(c) c.textContent=[...d.querySelectorAll('.navbtn')].filter(b=>!b.hidden).length; }); }
+function railMark(){ navAcc(); const r=$('rail'); if(!r) return; const g=NAVG.find(x=>x.v.includes(view)); r.querySelectorAll('.rbtn').forEach(b=>b.classList.toggle('on',!!g&&b.dataset.g===g.k)); }
 let RFT=0;
 function railClose(ms){ clearTimeout(RFT); const go=()=>{ const f=$('railFly'); if(f) f.hidden=true; document.querySelectorAll('.rbtn.open').forEach(b=>b.classList.remove('open')); };
   if(ms) RFT=setTimeout(go,ms); else go(); }

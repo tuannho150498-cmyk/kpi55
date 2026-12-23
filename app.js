@@ -578,13 +578,13 @@ function renderKT(){ const out=[], Rg=REGION;
   $('ktTbl').innerHTML='<thead><tr><th style="text-align:left">Kiểm tra</th><th style="text-align:left">Kết quả</th><th>Trạng thái</th></tr></thead><tbody>'+out.map(o=>'<tr><td class="l"><b>'+esc(o.name)+'</b></td><td class="l" style="white-space:normal">'+esc(o.detail)+'</td><td class="num"><span class="pill '+lab[o.s][1]+'">'+lab[o.s][0]+'</span></td></tr>').join('')+'</tbody>'; }
 
 function snapshotRows(){ const rows=[]; [REGION,...POINTS].forEach(n=>K.forEach(d=>{ const v=kv(d.k,n); if(v.th==null&&v.mt==null) return; rows.push([d.k,d.label,n,v.t1,v.mt,v.th,v.ht,v.vs]); })); return rows; }
-function applyRole(){ const pgd=USER&&USER.role==='pgd', adm=!USER||USER.role==='admin';
+function applyRole(){ const pgd=USER&&USER.role==='pgd', adm=!USER||USER.role==='admin'; navRegroup();
   document.querySelectorAll('.navbtn[data-v="xh"],.navbtn[data-v="nr"]').forEach(b=>b.hidden=pgd);
   document.querySelectorAll('.navbtn[data-v="va"],.navbtn[data-v="kd"],.navbtn[data-v="dkm"],.navbtn[data-v="vpk"],.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
   document.querySelectorAll('.navbtn[data-v="cb"]').forEach(b=>b.hidden=!rdOk());
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
-  if(pgd&&view==='xh') view='hs'; if(!adm&&(view==='kd'||view==='dkm'||view==='vpk'||view==='vpn'||view==='kt'||view==='raw'||view==='nk'||view==='bb')) view='tq'; if(view==='cb'&&!rdOk()) view='tq'; }
+  if(pgd&&view==='xh') view='hs'; if(!adm&&(view==='kd'||view==='dkm'||view==='vpk'||view==='vpn'||view==='kt'||view==='raw'||view==='nk'||view==='bb')) view='tq'; if(view==='cb'&&!rdOk()) view='tq'; navRail(); }
 
 
 /* ---------- v4: thẻ chỉ số, biểu đồ dọc cho điện thoại, thanh chọn PGD ---------- */
@@ -603,8 +603,12 @@ function funnelCards(el, cards){ el.innerHTML='<div class="fcards">'+cards.map(c
       return '<div class="fcell"><span class="fl">'+esc(x.l)+'</span><span class="fv num">'+fmt(x.T)+'</span>'+(s2?'<span class="pill '+sc(s2)+'">'+pct0(x.H)+'</span>':'<span class="pill na">–</span>')+'<span class="fs num">'+(x.M!=null?'MT '+fmt(x.M):(x.sub||''))+(x.V!=null?'<br><span class="'+(x.V<0?'neg':'pos')+'">'+spct(x.V)+' so T-1</span>':'')+'</span></div>'; }).join('')+'</div>'+
     (c.conv&&c.conv.length?'<div class="fconv">'+c.conv.map(t=>'<span>'+t+'</span>').join('')+'</div>':'')+'</div>').join('')+'</div>'; }
 function syncBar(){ const b=$('pgdBar'); if(!b) return; const key=REGION+'|'+POINTS.join('|');
-  if(b.dataset.key!==key){ b.dataset.key=key; b.innerHTML=[[-1,'Toàn khu vực']].concat(POINTS.map((n,i)=>[i,short(n)])).map(([i,l])=>'<button type="button" class="pchip" data-i="'+i+'">'+esc(l)+'</button>').join('');
+  const ic=isIcon(); if(b.dataset.key!==key+ic){ b.dataset.key=key+ic;
+    if(ic){ let last=''; b.innerHTML='<button type="button" class="pchip pkv" data-i="-1" title="Toàn khu vực">Toàn KV</button>'+POINTS.map((n,i)=>{ const m=n.match(/^([A-Z]+)\d*\.(\S+)\s+(.*)$/), c=m?m[1]:'', lab=m?m[2]:short(n);
+        const h=c!==last?'<span class="pgrp">'+esc(c)+'</span>':''; last=c; return h+'<button type="button" class="pchip pnum" data-i="'+i+'" title="'+esc(short(n))+'">'+esc(lab)+'</button>'; }).join('')+'<span class="pnow" id="pNow"></span>'; }
+    else b.innerHTML=[[-1,'Toàn khu vực']].concat(POINTS.map((n,i)=>[i,short(n)])).map(([i,l])=>'<button type="button" class="pchip" data-i="'+i+'">'+esc(l)+'</button>').join('');
     b.querySelectorAll('.pchip').forEach(x=>x.addEventListener('click',()=>{ sel=+x.dataset.i; $('pick').value=String(sel); render(); })); }
+  const pn=$('pNow'); if(pn) pn.innerHTML='Đang xem: <b>'+esc(sel>=0?short(POINTS[sel]).replace(/^[A-Z]+\s+/,''):'Toàn khu vực')+'</b>';
   b.querySelectorAll('.pchip').forEach(x=>{ const on=+x.dataset.i===sel; x.setAttribute('aria-pressed',String(on));
     if(on) b.scrollTo({left:Math.max(0,x.offsetLeft-b.clientWidth/2+x.offsetWidth/2),behavior:RM.matches?'auto':'smooth'}); }); }
 MOB.addEventListener('change',()=>render());
@@ -2020,7 +2024,7 @@ function show(v){ if(v==='vpn') v='dkm'; const changed=view!==v; view=v; documen
   document.querySelectorAll('.bn').forEach(b=>b.setAttribute('aria-current',(b.dataset.grp||'').split(' ').includes(v)?'page':'false'));
   document.querySelectorAll('section.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('pageTitle').textContent=PAGES[v]||''; document.title=(PAGES[v]||'KPI')+' · KPI Khu vực 5.5';
-  $('shell').classList.remove('open'); try{localStorage.setItem('kpi55-view',v);}catch(e){} render(); if(changed) window.scrollTo(0,0); }
+  $('shell').classList.remove('open'); railMark(); railClose(); try{localStorage.setItem('kpi55-view',v);}catch(e){} render(); if(changed) window.scrollTo(0,0); }
 $('pick').addEventListener('change',e=>{sel=+e.target.value; render();});
 $('rawPick').addEventListener('change',renderRaw);
 document.querySelectorAll('.navbtn,.bn[data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
@@ -2028,6 +2032,65 @@ $('copyBtn').addEventListener('click',copyReport);
 const toggleMenu=o=>$('shell').classList.toggle('open',o);
 $('menuBtn').addEventListener('click',()=>toggleMenu(true)); $('moreBtn').addEventListener('click',()=>toggleMenu(true)); $('scrim').addEventListener('click',()=>toggleMenu(false));
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') toggleMenu(false); });
+
+/* ---------- v31 (24/12): Admin + Khu vực dùng menu biểu tượng (rail) với nhóm mới; TPGD giữ menu cũ ---------- */
+const ICO=p=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const NAVG=[
+  {k:'dh',n:'Điều hành',s:'Điều hành',v:['dkm','vpk','kd'],i:ICO('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')},
+  {k:'hn',n:'Hôm nay',s:'Hôm nay',v:['tq','va','nr','cb','no'],i:ICO('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')},
+  {k:'ct',n:'Chỉ tiêu',s:'Chỉ tiêu',v:['q4','dn','gn','tt','mb','dt'],i:ICO('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>')},
+  {k:'kh',n:'Khách hàng & kênh',s:'Kênh',v:['kn','pt'],i:ICO('<path d="M4 5h16l-6 7v6l-4 2v-8z"/>')},
+  {k:'pg',n:'PGD',s:'PGD',v:['hs','xh'],i:ICO('<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/>')},
+  {k:'rv',n:'Họp review',s:'Review',v:['ht','rm','ck','hd','bb'],i:ICO('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')},
+  {k:'qt',n:'Quản trị',s:'Quản trị',v:['nk','kt','raw'],i:ICO('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}];
+const isIcon=()=>!!(USER&&(USER.role==='admin'||USER.role==='khuvuc'));
+let NAV0=null;
+function navRegroup(){ const on=isIcon(); document.body.classList.toggle('iconnav',on); if(!on||NAV0) return;
+  const list=document.querySelector('.navlist'); if(!list) return; NAV0=true;
+  const btn=v=>list.querySelector('.navbtn[data-v="'+v+'"]');
+  const frag=document.createDocumentFragment();
+  NAVG.forEach(g=>{ const d=document.createElement('div'); d.className='navg'+(g.k==='dh'?' dhg':''); d.dataset.g=g.k; d.innerHTML='<h4>'+esc(g.n)+'</h4>'; g.v.forEach(v=>{ const b=btn(v); if(b) d.appendChild(b); }); frag.appendChild(d); });
+  list.querySelectorAll('.navbtn').forEach(b=>{ const d=frag.lastChild; d.appendChild(b); }); // mục lạ (nếu có) vào Quản trị
+  list.innerHTML=''; list.appendChild(frag);
+  PAGES.dn='NET · DPD0 · TLT · RFW'; const dn=btn('dn')||list.querySelector('.navbtn[data-v="dn"]'); if(dn){ const sp=dn.querySelector('span'); if(sp) sp.textContent=PAGES.dn; }
+  // thanh dưới điện thoại: Hôm nay · Chỉ tiêu · PGD · Review · Thêm
+  const BN=[['tq','tq va nr cb no','Hôm nay','hn'],['dn','q4 dn tt gn mb dt','Chỉ tiêu','ct'],['hs','hs xh','PGD','pg'],['ht','ht rm ck hd bb','Review','rv']];
+  const bns=[...document.querySelectorAll('.bnav .bn[data-v]')];
+  BN.forEach((x,i)=>{ const b=bns[i]; if(!b) return; b.dataset.v=x[0]; b.dataset.grp=x[1]; b.innerHTML=NAVG.find(g=>g.k===x[3]).i+'<span>'+x[2]+'</span>'; });
+  const mb=$('moreBtn'); if(mb) mb.dataset.grp='kn pt dkm vpk kd nk kt raw';
+  if($('pageTitle')&&view==='dn') $('pageTitle').textContent=PAGES.dn; }
+function railVis(g){ return g.v.map(v=>document.querySelector('.navlist .navbtn[data-v="'+v+'"]')).filter(b=>b&&!b.hidden); }
+function navRail(){ const side=$('side'); if(!side) return; let r=$('rail');
+  if(!isIcon()){ if(r) r.hidden=true; return; }
+  if(!r){ r=document.createElement('nav'); r.id='rail'; r.className='rail'; r.setAttribute('aria-label','Menu'); side.appendChild(r);
+    r.addEventListener('mouseleave',()=>railClose(220)); }
+  r.hidden=false;
+  const ini=String((USER&&(USER.name||USER.email))||'?').trim().charAt(0).toUpperCase();
+  r.innerHTML='<div class="rlogo"><img src="logo-cat.png?v=1" alt=""></div>'+NAVG.map(g=>{ const n=railVis(g).length; if(!n) return '';
+    return (g.k==='qt'?'<i class="rsep"></i>':'')+'<button type="button" class="rbtn" data-g="'+g.k+'" aria-haspopup="'+(n>1?'menu':'false')+'" title="'+esc(g.n)+'">'+g.i+'<small>'+esc(g.s)+'</small></button>'+(g.k==='dh'?'<i class="rsep"></i>':''); }).join('')+
+    '<span class="rgrow"></span><button type="button" class="rbtn ruser" data-g="me" title="Tài khoản"><b>'+esc(ini)+'</b></button>';
+  r.querySelectorAll('.rbtn').forEach(b=>{ b.addEventListener('click',()=>railOpen(b,true)); b.addEventListener('mouseenter',()=>{ if(matchMedia('(hover:hover)').matches) railOpen(b,false); }); });
+  railMark(); }
+function railMark(){ const r=$('rail'); if(!r) return; const g=NAVG.find(x=>x.v.includes(view)); r.querySelectorAll('.rbtn').forEach(b=>b.classList.toggle('on',!!g&&b.dataset.g===g.k)); }
+let RFT=0;
+function railClose(ms){ clearTimeout(RFT); const go=()=>{ const f=$('railFly'); if(f) f.hidden=true; document.querySelectorAll('.rbtn.open').forEach(b=>b.classList.remove('open')); };
+  if(ms) RFT=setTimeout(go,ms); else go(); }
+function railOpen(b,click){ clearTimeout(RFT); const k=b.dataset.g; let f=$('railFly');
+  if(click&&b.classList.contains('open')){ railClose(); return; }
+  if(k!=='me'){ const g=NAVG.find(x=>x.k===k), its=railVis(g); if(click&&its.length===1){ railClose(); show(its[0].dataset.v); return; } }
+  if(!f){ f=document.createElement('div'); f.id='railFly'; f.className='rfly'; f.setAttribute('role','menu'); document.body.appendChild(f);
+    f.addEventListener('mouseenter',()=>clearTimeout(RFT)); f.addEventListener('mouseleave',()=>railClose(220)); }
+  if(k==='me'){ const role={admin:'Admin',khuvuc:'Khu vực'}[USER&&USER.role]||'';
+    f.innerHTML='<b class="rfh">Tài khoản</b><div class="rfme"><span>'+esc((USER&&(USER.name||USER.email))||'')+'</span><small>Phân quyền · '+esc(role)+'</small><small>'+esc(($('permBadge')||{}).title||'')+'</small></div><button type="button" class="rfi" data-out="1">Đăng xuất</button>';
+    f.querySelector('[data-out]').onclick=()=>{ railClose(); $('logoutBtn').click(); }; }
+  else { const g=NAVG.find(x=>x.k===k);
+    f.innerHTML='<b class="rfh">'+esc(g.n)+'</b>'+railVis(g).map(n=>{ const v=n.dataset.v, badge=n.querySelector('.ckb:not([hidden])');
+      return '<button type="button" class="rfi'+(v===view?' on':'')+'" role="menuitem" data-v="'+v+'">'+esc(PAGES[v]||n.textContent.trim())+(badge?'<em>'+esc(badge.textContent)+'</em>':'')+'</button>'; }).join('');
+    f.querySelectorAll('.rfi').forEach(x=>x.onclick=()=>{ railClose(); show(x.dataset.v); }); }
+  document.querySelectorAll('.rbtn.open').forEach(x=>x.classList.remove('open')); b.classList.add('open');
+  const rc=b.getBoundingClientRect(); f.hidden=false; f.style.left=(rc.right+8)+'px';
+  f.style.top=Math.max(8,Math.min(rc.top-6,innerHeight-f.offsetHeight-8))+'px'; }
+document.addEventListener('click',e=>{ if(!e.target.closest('#railFly,#rail')) railClose(); });
 function boot(SRC, meta){ const prev=sel>=0?POINTS[sel]:null; loadData(SRC, meta);
   sel=prev&&POINTS.includes(prev)?POINTS.indexOf(prev):-1;
   $('title').textContent='Khu vực '+REGION.replace(/^\(([\d.]+)\)\s*/,'$1 · ');

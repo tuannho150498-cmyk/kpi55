@@ -1988,19 +1988,34 @@ async function kdFetch(force){ if(KDload||!window.kpiApi) return; KDload=true; K
 function kdFs(){ const f=$('kdFrame'); if(!f) return; const d=document; if(d.fullscreenElement||d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; }
   (f.requestFullscreen||f.webkitRequestFullscreen||function(){ toast('Trình duyệt không hỗ trợ toàn màn hình'); }).call(f); try{ f.contentWindow.focus(); }catch(e){} }
 function kdOpen(){ if(!KD) return; const w=window.open('','_blank'); if(!w){ toast('Trình duyệt chặn mở tab mới'); return; } w.document.open(); w.document.write(KD.html); w.document.close(); }
+/* v30 (24/12): trang gon - nut len thanh dau trang, slide vua khit man hinh; o "Cam ket & hanh dong" mo khung ben phai (trang ck cua bot) */
+let KDslide=0, KDgo=null;
+function kdActs(){ const a=$('botActs'); if(!a) return;
+  a.innerHTML=(KD?'<span class="kdmeta">Số '+esc(KD.date.slice(8,10)+'/'+KD.date.slice(5,7))+(KD.at?' · '+esc(KD.at.slice(0,5)):'')+'</span>':'')+
+    '<button type="button" class="btn primary" id="kdCk">✍ Cam kết & hành động</button><button type="button" class="btn" id="kdRe" title="Tải lại bộ slide">Làm mới</button>'+
+    '<button type="button" class="btn" id="kdTab"'+(KD?'':' disabled')+'>Mở tab mới</button><button type="button" class="btn" id="kdFs"'+(KD?'':' disabled')+'>⛶ Trình chiếu</button>';
+  $('kdCk').onclick=()=>kdCkOpen(); $('kdRe').onclick=()=>{ KDgo={i:KDslide}; KD=null; KDerr=''; kdFetch(true); };
+  $('kdFs').onclick=kdFs; $('kdTab').onclick=kdOpen; }
 function renderKD(){ const box=$('kdBox'); if(!box) return;
   if(!(USER&&USER.role==='admin')){ box.innerHTML='<div class="panel"><p>Chỉ Admin xem được trang này.</p></div>'; return; }
+  kdActs();
   if(!KD&&!KDload&&!KDerr){ kdFetch(); return; }
-  const head='<div class="panel" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><div><h2 style="margin:0">Báo cáo kinh doanh · KV 5.5</h2><p class="t-muted" style="margin:4px 0 0">'+
-    (KD?'Số đến '+esc(KD.date.split('-').reverse().join('/'))+(KD.at?' · Mèo cập nhật '+esc(KD.at):''):'')+(KDload?' · đang tải…':'')+'</p></div>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="kdRe">Làm mới</button><button type="button" class="btn" id="kdTab"'+(KD?'':' disabled')+'>Mở tab mới</button><button type="button" class="btn primary" id="kdFs"'+(KD?'':' disabled')+'>⛶ Trình chiếu toàn màn hình</button></div></div>';
-  const body=KD?'<div class="panel" style="padding:0;overflow:hidden;background:#1b2420"><iframe id="kdFrame" title="Báo cáo kinh doanh" sandbox="allow-scripts allow-modals" allow="fullscreen" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0;background:#1b2420"></iframe></div><p class="t-muted">Lật slide: phím ← → hoặc chạm trái/phải · F = toàn màn hình · Esc để thoát.</p>'
-    :'<div class="panel"><p>'+esc(KDerr||'Đang tải báo cáo…')+'</p></div>';
-  box.innerHTML=head+body;
-  if(KD){ const f=$('kdFrame'); f.srcdoc=KD.html; }
-  $('kdRe').onclick=()=>{ KD=null; KDerr=''; kdFetch(true); };
-  const fb=$('kdFs'); if(fb) fb.onclick=kdFs; const tb=$('kdTab'); if(tb) tb.onclick=kdOpen; }
-function show(v){ if(v==='vpn') v='dkm'; const changed=view!==v; view=v; document.body.classList.toggle('botview',v==='dkm'||v==='vpk');
+  if(!KD){ box.innerHTML='<div class="botmsg">'+esc(KDerr||'Đang tải báo cáo…')+'</div>'; return; }
+  box.innerHTML='<div class="kdWrap"><iframe id="kdFrame" title="Báo cáo kinh doanh" sandbox="allow-scripts allow-modals" allow="fullscreen" allowfullscreen></iframe></div><p class="kdhint">Lật slide: ← → hoặc chạm trái/phải · F: toàn màn hình · Esc: thoát</p>';
+  const f=$('kdFrame'); f.onload=()=>{ if(KDgo){ try{ f.contentWindow.postMessage(Object.assign({bckd:'go'},KDgo),'*'); }catch(e){} KDgo=null; } }; f.srcdoc=KD.html; }
+function kdCkOpen(){ let d=$('kdCkDrawer');
+  if(!d){ d=document.createElement('aside'); d.id='kdCkDrawer'; d.className='ckdrawer'; d.setAttribute('aria-label','Cam kết & hành động');
+    d.innerHTML='<div class="ckhead"><b>Cam kết & hành động</b><button type="button" class="btn" id="kdCkX" aria-label="Đóng">✕</button></div><div class="ckbody" id="kdCkBody"></div>';
+    document.body.appendChild(d); $('kdCkX').onclick=kdCkClose; }
+  d.hidden=false; document.body.classList.add('ckopen'); const b=$('kdCkBody');
+  if(b.dataset.open==='1') return; b.dataset.open='1'; b.innerHTML='<div class="botmsg">Đang mở…</div>';
+  botLink('ck').then(u=>{ const f=document.createElement('iframe'); f.className='ckFrame'; f.title='Cam kết & hành động'; f.src=u; b.innerHTML=''; b.appendChild(f); })
+    .catch(e=>{ b.dataset.open=''; b.innerHTML='<div class="botmsg">Chưa mở được: '+esc(e.message)+'. Anh bấm lại nút.</div>'; }); }
+function kdCkClose(){ const d=$('kdCkDrawer'); if(d) d.hidden=true; document.body.classList.remove('ckopen'); }
+window.addEventListener('message',e=>{ const m=e.data||{};
+  if(m.bckd==='slide'&&typeof m.i==='number'){ KDslide=m.i; return; }
+  if(m.dh==='ckSaved'&&botBase()&&e.origin===new URL(botBase()).origin){ KDgo={id:'hanhdong'}; KD=null; KDerr=''; kdFetch(true); toast('Đã lưu, slide Cam kết đã cập nhật'); } });
+function show(v){ if(v==='vpn') v='dkm'; const changed=view!==v; view=v; document.body.classList.toggle('botview',v==='dkm'||v==='vpk'||v==='kd'); document.body.classList.toggle('kdview',v==='kd'); if(v!=='kd') kdCkClose();
   document.querySelectorAll('.navbtn').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
   document.querySelectorAll('.bn').forEach(b=>b.setAttribute('aria-current',(b.dataset.grp||'').split(' ').includes(v)?'page':'false'));
   document.querySelectorAll('section.view').forEach(s=>s.hidden=s.id!=='v-'+v);

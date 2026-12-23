@@ -182,7 +182,7 @@ function chooser(where){ const host=document.querySelector('[data-chooser="'+whe
 
 /* ---------- TỔNG QUAN ---------- */
 const GPAGE=['dn','gn','dt','mb','kn'];
-const PAGES={va:'Việc anh cần làm',kd:'Báo cáo kinh doanh',rm:'Review KQKD tháng',nr:'Báo cáo NET ngày',ht:'Review KQKD tuần',q4:'Bộ KPI Q4/2026',no:'Cảnh báo nợ',tq:'Tổng quan',hs:'Hồ sơ PGD',xh:'Xếp hạng PGD',cb:'Cơ hội & Cảnh báo',dn:'DPD0 · NET · TLT · RFW',tt:'Tăng trưởng DPD0',ck:'Cam kết chỉ tiêu',hd:'Hành động chuẩn',bb:'Biên bản làm việc',gn:'GN NET · KHM',kn:'Kênh bán',pt:'Chi tiết kênh',dt:'Bảo hiểm',nk:'Ai đã xem',mb:'MBBank',kt:'Kiểm tra dữ liệu',raw:'Dữ liệu gốc'};
+const PAGES={va:'Việc anh cần làm',kd:'Báo cáo kinh doanh',dkm:'Điều khiển Mèo',vpn:'Văn phòng nợ',vpk:'Văn phòng KV 5.5',rm:'Review KQKD tháng',nr:'Báo cáo NET ngày',ht:'Review KQKD tuần',q4:'Bộ KPI Q4/2026',no:'Cảnh báo nợ',tq:'Tổng quan',hs:'Hồ sơ PGD',xh:'Xếp hạng PGD',cb:'Cơ hội & Cảnh báo',dn:'DPD0 · NET · TLT · RFW',tt:'Tăng trưởng DPD0',ck:'Cam kết chỉ tiêu',hd:'Hành động chuẩn',bb:'Biên bản làm việc',gn:'GN NET · KHM',kn:'Kênh bán',pt:'Chi tiết kênh',dt:'Bảo hiểm',nk:'Ai đã xem',mb:'MBBank',kt:'Kiểm tra dữ liệu',raw:'Dữ liệu gốc'};
 const sc=s=>s[1]==='solid'?'crit':s[1];
 const wide=()=>window.matchMedia('(min-width:1024px)').matches;
 const openG=new Set([0,1]);
@@ -248,8 +248,10 @@ function renderHeat(){ const e=ent();
 function renderDN(){
   $('dnTiles').innerHTML=['dpd0','net','thu','rfw','ngrg','tre'].map(tile).join('');
   // waterfall
-  const c=cur(); const steps=[['GN tổng',c.gnt],['RG',-c.rgTH],['RFW',-c.rfwTH],['RB',c.rb],['GN-RFW',-c.gnrfw]];
-  let acc=0; const bars=steps.map(([l,v])=>{const a=acc; acc+=v; return {l,v,a,b:acc};}); bars.push({l:'Tăng Net',v:acc,a:0,b:acc,total:1});
+  // 23/12 (Codex #175): cot tong = NET nguon (Net TH), khong cong lai tu thanh phan; khong dua Roll back vao NET thang (AGENTS.md).
+  // GN tong − RG = GN NET − RG thuc; phan chenh con lai voi NET nguon de "Khác", khong tu gan cho RB/GN-RFW.
+  const c=cur(); const base=c.gnt-c.rgTH-c.rfwTH; const steps=[['GN tổng',c.gnt],['RG',-c.rgTH],['RFW',-c.rfwTH],['Khác',c.netTH-base]];
+  let acc=0; const bars=steps.map(([l,v])=>{const a=acc; acc+=v; return {l,v,a,b:acc};}); bars.push({l:'Tăng Net',v:c.netTH,a:0,b:c.netTH,total:1});
   const W=560,H=300,L=58,Rr=12,Tp=26,B=40; const vs=bars.flatMap(b=>[b.a,b.b]); let lo=Math.min(0,...vs), hi=Math.max(0,...vs); const pd=(hi-lo)*.06; hi+=pd; if(lo<0) lo-=pd;
   const y=v=>Tp+(hi-v)/(hi-lo)*(H-Tp-B), bw=(W-L-Rr)/bars.length, x=i=>L+i*bw; let s='';
   ticks(lo,hi,5).forEach(t=>{s+='<line class="grid" x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(t)+'" y2="'+y(t)+'"/><text class="t-muted" x="'+(L-8)+'" y="'+(y(t)+4)+'" text-anchor="end" font-size="11">'+fmt(t)+'</text>';});
@@ -578,11 +580,11 @@ function renderKT(){ const out=[], Rg=REGION;
 function snapshotRows(){ const rows=[]; [REGION,...POINTS].forEach(n=>K.forEach(d=>{ const v=kv(d.k,n); if(v.th==null&&v.mt==null) return; rows.push([d.k,d.label,n,v.t1,v.mt,v.th,v.ht,v.vs]); })); return rows; }
 function applyRole(){ const pgd=USER&&USER.role==='pgd', adm=!USER||USER.role==='admin';
   document.querySelectorAll('.navbtn[data-v="xh"],.navbtn[data-v="nr"]').forEach(b=>b.hidden=pgd);
-  document.querySelectorAll('.navbtn[data-v="va"],.navbtn[data-v="kd"],.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
+  document.querySelectorAll('.navbtn[data-v="va"],.navbtn[data-v="kd"],.navbtn[data-v="dkm"],.navbtn[data-v="vpn"],.navbtn[data-v="vpk"],.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
   document.querySelectorAll('.navbtn[data-v="cb"]').forEach(b=>b.hidden=!rdOk());
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
-  if(pgd&&view==='xh') view='hs'; if(!adm&&(view==='kd'||view==='kt'||view==='raw'||view==='nk'||view==='bb')) view='tq'; if(view==='cb'&&!rdOk()) view='tq'; }
+  if(pgd&&view==='xh') view='hs'; if(!adm&&(view==='kd'||view==='dkm'||view==='vpn'||view==='vpk'||view==='kt'||view==='raw'||view==='nk'||view==='bb')) view='tq'; if(view==='cb'&&!rdOk()) view='tq'; }
 
 
 /* ---------- v4: thẻ chỉ số, biểu đồ dọc cho điện thoại, thanh chọn PGD ---------- */
@@ -1959,7 +1961,25 @@ function renderVA(){ const box=$('vaBox'); if(!box) return; if(!(USER&&USER.role
     '<h3 class="q4h">🟠 Nhóm B · giao TP tự xử lý, anh kiểm tra cuối tuần <small>('+X.B.length+' PGD)</small></h3><div class="vab">'+(X.B.map(r=>'<span class="pill warn">'+esc(short(r.n))+' · thiếu '+VAF(r.netGap)+(r.drv?' · '+VADRV[r.drv].toLowerCase():'')+'</span>').join(' ')||'<span class="t-muted">Không có.</span>')+'</div>'+
     '<h3 class="q4h">🟢 Nhóm C · đủ nhịp NET, chỉ cần ghi nhận <small>('+X.C.length+' PGD)</small></h3><div class="vab">'+(X.C.map(r=>'<span class="pill good">'+esc(short(r.n))+' · NET '+VAF(r.net.th)+'</span>').join(' ')||'<span class="t-muted">Chưa có.</span>')+'</div>'+
     '<p class="foot">Cách tính: nhịp = MT tháng × số ngày đã qua / số ngày trong tháng. Khoảng thiếu NET = nhịp − thực hiện, tách thành phần thiếu GN NET, rút gốc vượt nhịp và phần còn lại (RFW, giảm khác). Nhóm A = các PGD cộng dồn đến 80% tổng khoảng thiếu (Pareto). RFW vượt trần luôn được đưa lên vì không đánh đổi chất lượng lấy NET.</p><div class="panel vabooks"><h4>Khung phân tích dùng trong trang</h4><ul><li><b>80/20 – Richard Koch, <i>The 80/20 Principle</i>:</b> số ít PGD/nguyên nhân tạo phần lớn kết quả → xếp nhóm A/B/C.</li><li><b>Điểm nghẽn – Eliyahu Goldratt, <i>The Goal</i>:</b> hệ thống chỉ chạy nhanh bằng khâu chậm nhất → mỗi PGD chỉ chỉ ra 1 điểm nghẽn, quy ra tiền.</li><li><b>Chỉ số dẫn dắt – McChesney, Covey &amp; Huling, <i>The 4 Disciplines of Execution</i>:</b> NET là chỉ số kết quả (biết khi đã muộn); Form, Task là chỉ số dẫn dắt (báo trước 1–2 tuần).</li><li><b>Chỉ số đi cặp – Andy Grove, <i>High Output Management</i>:</b> mỗi chỉ tiêu số lượng phải đi cùng chỉ tiêu chất lượng → NET đi cùng RFW, trễ hạn.</li><li><b>Giữ chân – Frederick Reichheld, <i>The Loyalty Effect</i>:</b> giữ KH cũ rẻ hơn tìm KH mới → rút gốc là rò rỉ cần chặn.</li><li><b>Lượng × giá – Horngren, <i>Cost Accounting</i>:</b> tách chênh lệch GN thành do số HĐ và do ticket.</li></ul></div>'; }
-function render(){ if(!booted) return; syncBar(); try{ renderStale(); }catch(e){} ({va:renderVA,kd:renderKD,tq:renderOverview,hs:()=>{renderHS();renderHSPro();},xh:()=>{renderXH();renderHeat();},kt:renderKT,dn:renderDN,tt:renderTT,ck:renderCK,hd:renderHD,bb:renderBB,gn:renderGN,kn:renderKN,pt:renderPT,dt:renderDT,mb:renderMB,q4:renderQ4,ht:renderHT,nr:renderNR,rm:renderRM,raw:renderRaw,nk:renderNK,cb:renderCB,no:renderNO})[view](); if(view==='hs') renderNotes(); if($('hsTbl')) $('hsTbl').classList.toggle('nohist',!HIST.length); const sec=$('v-'+view); if(sec){ sec.querySelectorAll('.tiles').forEach(t=>t.style.setProperty('--n',t.children.length)); countUp(sec); tilt(sec); } }
+function render(){ if(!booted) return; syncBar(); try{ renderStale(); }catch(e){} ({va:renderVA,kd:renderKD,dkm:()=>renderBot('dkm'),vpn:()=>renderBot('vpn'),vpk:()=>renderBot('vpk'),tq:renderOverview,hs:()=>{renderHS();renderHSPro();},xh:()=>{renderXH();renderHeat();},kt:renderKT,dn:renderDN,tt:renderTT,ck:renderCK,hd:renderHD,bb:renderBB,gn:renderGN,kn:renderKN,pt:renderPT,dt:renderDT,mb:renderMB,q4:renderQ4,ht:renderHT,nr:renderNR,rm:renderRM,raw:renderRaw,nk:renderNK,cb:renderCB,no:renderNO})[view](); if(view==='hs') renderNotes(); if($('hsTbl')) $('hsTbl').classList.toggle('nohist',!HIST.length); const sec=$('v-'+view); if(sec){ sec.querySelectorAll('.tiles').forEach(t=>t.style.setProperty('--n',t.children.length)); countUp(sec); tilt(sec); } }
+/* ---------- v28 (23/12): nhom "Dieu hanh" (chi Admin) - HUD / Van phong cua bot Meo hien ngay trong KPI55.
+   KPI55 xin Apps Script 1 "ve" dung 1 lan (song 5 phut) -> khung mo BOT_URL/webhook/dh/vao?t=ve&p=trang -> bot hoi lai Apps Script, dung Admin moi cho vao.
+   Khong phai go mat khau HUD; link sslip.io cu van dung lam du phong. ---------- */
+const BOT_PAGES={dkm:{name:'Điều khiển Mèo',note:'Báo cáo, task, gửi thử, tạm dừng, cập nhật bản mới.'},
+  vpn:{name:'Văn phòng nợ',note:'DPD0, RFW, chưa gọi hôm nay, đã back roll theo 12 PGD.'},
+  vpk:{name:'Văn phòng KV 5.5',note:'12 bàn PGD và phòng của Mèo.'}};
+function botBase(){ const C=window.KPI_CONFIG||{}; return String(C.BOT_URL||'').replace(/\/+$/,''); }
+async function botLink(v){ const j=await window.kpiApi('dhTicket',{}); if(!/^[a-f0-9]{64}$/.test(String(j.t||''))) throw new Error('Không nhận được vé vào bot'); return botBase()+'/webhook/dh/vao?t='+j.t+'&p='+encodeURIComponent(v); }
+async function renderBot(v,force){ const box=document.querySelector('.botBox[data-bot="'+v+'"]'); if(!box) return; const P=BOT_PAGES[v];
+  if(!(USER&&USER.role==='admin')){ box.innerHTML='<div class="panel"><p>Chỉ Admin xem được trang này.</p></div>'; return; }
+  if(!botBase()){ box.innerHTML='<div class="panel"><p>Chưa cài địa chỉ bot (BOT_URL trong config.js).</p></div>'; return; }
+  if(!force&&box.dataset.open==='1') return; box.dataset.open='1';
+  box.innerHTML='<div class="panel" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><div><h2 style="margin:0">'+esc(P.name)+'</h2><p class="t-muted" style="margin:4px 0 0">'+esc(P.note)+'</p></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-bot-reload>Làm mới</button><button type="button" class="btn" data-bot-tab>Mở tab mới</button></div></div><div class="panel" data-bot-msg>Đang mở…</div>';
+  box.querySelector('[data-bot-reload]').onclick=()=>renderBot(v,true);
+  box.querySelector('[data-bot-tab]').onclick=async()=>{ const w=window.open('about:blank','_blank'); try{ const u=await botLink(v); if(w){ w.opener=null; w.location.href=u; } else location.href=u; }catch(e){ if(w) w.close(); toast(e.message); } };
+  try{ const u=await botLink(v); const m=box.querySelector('[data-bot-msg]'); if(!m) return; const f=document.createElement('iframe'); f.className='botFrame'; f.title=P.name; f.src=u; m.replaceWith(f); }
+  catch(e){ const m=box.querySelector('[data-bot-msg]'); if(m) m.textContent='Chưa mở được: '+e.message+'. Anh bấm Làm mới hoặc Mở tab mới.'; box.dataset.open=''; } }
 /* ---------- v27: "Báo cáo kinh doanh" – bộ 14 slide Mèo dựng từ Power BI mỗi sáng (chỉ Admin), xem / trình chiếu toàn màn hình ---------- */
 let KD=null, KDload=false, KDerr='';
 async function kdFetch(force){ if(KDload||!window.kpiApi) return; KDload=true; KDerr=''; renderKD();
@@ -2002,7 +2022,7 @@ function boot(SRC, meta){ const prev=sel>=0?POINTS[sel]:null; loadData(SRC, meta
   const rv=$('rawPick').value; $('rawPick').innerHTML=Object.entries(TB).map(([k,t])=>'<option value="'+esc(k)+'">'+esc(t.name)+'</option>').join(''); if(rv&&TB[rv]) $('rawPick').value=rv;
   deriveAll(); booted=true; applyRole(); rdCheck(); try{ ckPrefetch(); }catch(e){}
   if(USER&&USER.role==='pgd'&&sel<0&&POINTS.length) sel=0; $('pick').value=String(sel); }
-const VIEWS=['tq','va','kd','nr','ht','rm','hs','ck','hd','bb','xh','cb','q4','dn','tt','gn','kn','pt','dt','mb','no','kt','raw','nk'];
+const VIEWS=['tq','va','kd','dkm','vpn','vpk','nr','ht','rm','hs','ck','hd','bb','xh','cb','q4','dn','tt','gn','kn','pt','dt','mb','no','kt','raw','nk'];
 let start='tq'; try{ const h=location.hash.slice(1); const s=localStorage.getItem('kpi55-view'); if(VIEWS.includes(h)) start=h; else if(VIEWS.includes(s)) start=s; }catch(e){}
 function startView(){ const q=new URLSearchParams(location.search).get('pgd');
   if(q){ const i=POINTS.findIndex(n=>matchPgd(n,q)); if(i>=0){ sel=i; $('pick').value=String(i); start='hs'; } }

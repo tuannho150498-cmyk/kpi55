@@ -182,7 +182,7 @@ function chooser(where){ const host=document.querySelector('[data-chooser="'+whe
 
 /* ---------- TỔNG QUAN ---------- */
 const GPAGE=['dn','gn','dt','mb','kn'];
-const PAGES={va:'Việc anh cần làm',kd:'Báo cáo kinh doanh',dkm:'Điều khiển Mèo',vpk:'Văn phòng KV 5.5',rm:'Review KQKD tháng',nr:'Báo cáo NET ngày',ht:'Review KQKD tuần',q4:'Bộ KPI Q4/2026',no:'Cảnh báo nợ',tq:'Tổng quan',hs:'Hồ sơ PGD',xh:'Xếp hạng PGD',cb:'Cơ hội & Cảnh báo',dn:'DPD0 · NET · TLT · RFW',tt:'Tăng trưởng DPD0',ck:'Cam kết chỉ tiêu',hd:'Hành động chuẩn',bb:'Biên bản làm việc',gn:'GN NET · KHM',kn:'Kênh bán',pt:'Chi tiết kênh',dt:'Bảo hiểm',nk:'Ai đã xem',mb:'MBBank',kt:'Kiểm tra dữ liệu',raw:'Dữ liệu gốc'};
+const PAGES={tc:'Trang chính',va:'Việc anh cần làm',kd:'Báo cáo kinh doanh',dkm:'Điều khiển Mèo',vpk:'Văn phòng KV 5.5',rm:'Review KQKD tháng',nr:'Báo cáo NET ngày',ht:'Review KQKD tuần',q4:'Bộ KPI Q4/2026',no:'Cảnh báo nợ',tq:'Tổng quan',hs:'Hồ sơ PGD',xh:'Xếp hạng PGD',cb:'Cơ hội & Cảnh báo',dn:'DPD0 · NET · TLT · RFW',tt:'Tăng trưởng DPD0',ck:'Cam kết chỉ tiêu',hd:'Hành động chuẩn',bb:'Biên bản làm việc',gn:'GN NET · KHM',kn:'Kênh bán',pt:'Chi tiết kênh',dt:'Bảo hiểm',nk:'Ai đã xem',mb:'MBBank',kt:'Kiểm tra dữ liệu',raw:'Dữ liệu gốc'};
 const sc=s=>s[1]==='solid'?'crit':s[1];
 const wide=()=>window.matchMedia('(min-width:1024px)').matches;
 const openG=new Set([0,1]);
@@ -580,11 +580,11 @@ function renderKT(){ const out=[], Rg=REGION;
 function snapshotRows(){ const rows=[]; [REGION,...POINTS].forEach(n=>K.forEach(d=>{ const v=kv(d.k,n); if(v.th==null&&v.mt==null) return; rows.push([d.k,d.label,n,v.t1,v.mt,v.th,v.ht,v.vs]); })); return rows; }
 function applyRole(){ const pgd=USER&&USER.role==='pgd', adm=!USER||USER.role==='admin'; navRegroup();
   document.querySelectorAll('.navbtn[data-v="xh"],.navbtn[data-v="nr"]').forEach(b=>b.hidden=pgd);
-  document.querySelectorAll('.navbtn[data-v="va"],.navbtn[data-v="kd"],.navbtn[data-v="dkm"],.navbtn[data-v="vpk"],.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
+  document.querySelectorAll('.navbtn[data-v="tc"],.navbtn[data-v="va"],.navbtn[data-v="kd"],.navbtn[data-v="dkm"],.navbtn[data-v="vpk"],.navbtn[data-v="kt"],.navbtn[data-v="raw"],.navbtn[data-v="nk"],.navbtn[data-v="bb"]').forEach(b=>b.hidden=!adm);
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
   document.querySelectorAll('.navbtn[data-v="cb"]').forEach(b=>b.hidden=!rdOk());
   document.querySelectorAll('.navg').forEach(g=>g.hidden=![...g.querySelectorAll('.navbtn')].some(b=>!b.hidden));
-  if(pgd&&view==='xh') view='hs'; if(!adm&&(view==='kd'||view==='dkm'||view==='vpk'||view==='vpn'||view==='kt'||view==='raw'||view==='nk'||view==='bb')) view='tq'; if(view==='cb'&&!rdOk()) view='tq'; navRail(); }
+  if(pgd&&view==='xh') view='hs'; if(!adm&&(view==='tc'||view==='kd'||view==='dkm'||view==='vpk'||view==='vpn'||view==='kt'||view==='raw'||view==='nk'||view==='bb')) view='tq'; if(view==='cb'&&!rdOk()) view='tq'; navRail(); }
 
 
 /* ---------- v4: thẻ chỉ số, biểu đồ dọc cho điện thoại, thanh chọn PGD ---------- */
@@ -1965,7 +1965,7 @@ function renderVA(){ const box=$('vaBox'); if(!box) return; if(!(USER&&USER.role
     '<h3 class="q4h">🟠 Nhóm B · giao TP tự xử lý, anh kiểm tra cuối tuần <small>('+X.B.length+' PGD)</small></h3><div class="vab">'+(X.B.map(r=>'<span class="pill warn">'+esc(short(r.n))+' · thiếu '+VAF(r.netGap)+(r.drv?' · '+VADRV[r.drv].toLowerCase():'')+'</span>').join(' ')||'<span class="t-muted">Không có.</span>')+'</div>'+
     '<h3 class="q4h">🟢 Nhóm C · đủ nhịp NET, chỉ cần ghi nhận <small>('+X.C.length+' PGD)</small></h3><div class="vab">'+(X.C.map(r=>'<span class="pill good">'+esc(short(r.n))+' · NET '+VAF(r.net.th)+'</span>').join(' ')||'<span class="t-muted">Chưa có.</span>')+'</div>'+
     '<p class="foot">Cách tính: nhịp = MT tháng × số ngày đã qua / số ngày trong tháng. Khoảng thiếu NET = nhịp − thực hiện, tách thành phần thiếu GN NET, rút gốc vượt nhịp và phần còn lại (RFW, giảm khác). Nhóm A = các PGD cộng dồn đến 80% tổng khoảng thiếu (Pareto). RFW vượt trần luôn được đưa lên vì không đánh đổi chất lượng lấy NET.</p><div class="panel vabooks"><h4>Khung phân tích dùng trong trang</h4><ul><li><b>80/20 – Richard Koch, <i>The 80/20 Principle</i>:</b> số ít PGD/nguyên nhân tạo phần lớn kết quả → xếp nhóm A/B/C.</li><li><b>Điểm nghẽn – Eliyahu Goldratt, <i>The Goal</i>:</b> hệ thống chỉ chạy nhanh bằng khâu chậm nhất → mỗi PGD chỉ chỉ ra 1 điểm nghẽn, quy ra tiền.</li><li><b>Chỉ số dẫn dắt – McChesney, Covey &amp; Huling, <i>The 4 Disciplines of Execution</i>:</b> NET là chỉ số kết quả (biết khi đã muộn); Form, Task là chỉ số dẫn dắt (báo trước 1–2 tuần).</li><li><b>Chỉ số đi cặp – Andy Grove, <i>High Output Management</i>:</b> mỗi chỉ tiêu số lượng phải đi cùng chỉ tiêu chất lượng → NET đi cùng RFW, trễ hạn.</li><li><b>Giữ chân – Frederick Reichheld, <i>The Loyalty Effect</i>:</b> giữ KH cũ rẻ hơn tìm KH mới → rút gốc là rò rỉ cần chặn.</li><li><b>Lượng × giá – Horngren, <i>Cost Accounting</i>:</b> tách chênh lệch GN thành do số HĐ và do ticket.</li></ul></div>'; }
-function render(){ if(!booted) return; syncBar(); try{ renderStale(); }catch(e){} ({va:renderVA,kd:renderKD,dkm:()=>renderBot('dkm'),vpk:()=>renderBot('vpk'),tq:renderOverview,hs:()=>{renderHS();renderHSPro();},xh:()=>{renderXH();renderHeat();},kt:renderKT,dn:renderDN,tt:renderTT,ck:renderCK,hd:renderHD,bb:renderBB,gn:renderGN,kn:renderKN,pt:renderPT,dt:renderDT,mb:renderMB,q4:renderQ4,ht:renderHT,nr:renderNR,rm:renderRM,raw:renderRaw,nk:renderNK,cb:renderCB,no:renderNO})[view](); if(view==='hs') renderNotes(); if($('hsTbl')) $('hsTbl').classList.toggle('nohist',!HIST.length); const sec=$('v-'+view); if(sec){ sec.querySelectorAll('.tiles').forEach(t=>t.style.setProperty('--n',t.children.length)); countUp(sec); tilt(sec); } }
+function render(){ if(!booted) return; syncBar(); try{ renderStale(); }catch(e){} ({tc:renderTC,va:renderVA,kd:renderKD,dkm:()=>renderBot('dkm'),vpk:()=>renderBot('vpk'),tq:renderOverview,hs:()=>{renderHS();renderHSPro();},xh:()=>{renderXH();renderHeat();},kt:renderKT,dn:renderDN,tt:renderTT,ck:renderCK,hd:renderHD,bb:renderBB,gn:renderGN,kn:renderKN,pt:renderPT,dt:renderDT,mb:renderMB,q4:renderQ4,ht:renderHT,nr:renderNR,rm:renderRM,raw:renderRaw,nk:renderNK,cb:renderCB,no:renderNO})[view](); if(view==='hs') renderNotes(); if($('hsTbl')) $('hsTbl').classList.toggle('nohist',!HIST.length); const sec=$('v-'+view); if(sec){ sec.querySelectorAll('.tiles').forEach(t=>t.style.setProperty('--n',t.children.length)); countUp(sec); tilt(sec); } }
 /* ---------- v28 (23/12): nhom "Dieu hanh" (chi Admin) - HUD / Van phong cua bot Meo hien ngay trong KPI55.
    KPI55 xin Apps Script 1 "ve" dung 1 lan (song 5 phut) -> khung mo BOT_URL/webhook/dh/vao?t=ve&p=trang -> bot hoi lai Apps Script, dung Admin moi cho vao.
    Khong phai go mat khau HUD; link sslip.io cu van dung lam du phong. ---------- */
@@ -2019,7 +2019,7 @@ function kdCkClose(){ const d=$('kdCkDrawer'); if(d) d.hidden=true; document.bod
 window.addEventListener('message',e=>{ const m=e.data||{};
   if(m.bckd==='slide'&&typeof m.i==='number'){ KDslide=m.i; return; }
   if(m.dh==='ckSaved'&&botBase()&&e.origin===new URL(botBase()).origin){ KDgo={id:'hanhdong'}; KD=null; KDerr=''; kdFetch(true); toast('Đã lưu, slide Cam kết đã cập nhật'); } });
-function show(v){ if(v==='vpn') v='dkm'; const changed=view!==v; view=v; document.body.classList.toggle('botview',v==='dkm'||v==='vpk'||v==='kd'); document.body.classList.toggle('kdview',v==='kd'); if(v!=='kd') kdCkClose();
+function show(v){ if(v==='vpn') v='dkm'; const changed=view!==v; view=v; document.body.classList.toggle('botview',v==='dkm'||v==='vpk'||v==='kd'); document.body.classList.toggle('kdview',v==='kd'); document.body.classList.toggle('tcview',v==='tc'); if(v!=='kd') kdCkClose();
   document.querySelectorAll('.navbtn').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
   document.querySelectorAll('.bn').forEach(b=>b.setAttribute('aria-current',(b.dataset.grp||'').split(' ').includes(v)?'page':'false'));
   document.querySelectorAll('section.view').forEach(s=>s.hidden=s.id!=='v-'+v);
@@ -2033,11 +2033,84 @@ const toggleMenu=o=>$('shell').classList.toggle('open',o);
 $('menuBtn').addEventListener('click',()=>toggleMenu(true)); $('moreBtn').addEventListener('click',()=>toggleMenu(true)); $('scrim').addEventListener('click',()=>toggleMenu(false));
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') toggleMenu(false); });
 
+/* ---------- v32 (24/12): TRANG CHÍNH realtime (chỉ Admin) ----------
+   Số hôm nay: Apps Script action 'rt' (tab BC ngày + back roll FCIS do Mèo đẩy). Số tháng, MT: dữ liệu KPI55 đang có (file key, T-1).
+   Mục tiêu ngày mặc định = công thức Mèo gửi nhóm: phần còn thiếu của tháng / số ngày còn lại kể cả hôm nay. RFW so MT cả tháng.
+   Back roll: ưu tiên FCIS hôm nay, chưa có thì dùng số PGD nhập. NET hôm nay = GNN + back roll − đóng HĐ (như BC ngày). Không cộng vào NET tháng. */
+const TC={rt:null,err:'',busy:false,t:0,s:{mt:'meo',so:'fix',gn:50,gg:100,gr:70}};
+try{ Object.assign(TC.s,JSON.parse(localStorage.getItem('kpi55-tc')||'{}')); }catch(e){}
+const TCO=['02','03','72','98','247','399','475','849','214','271','632','828'], TCL=['NET','GN NET','KHM','HĐMM'];
+const tcSave=()=>{ try{ localStorage.setItem('kpi55-tc',JSON.stringify(TC.s)); }catch(e){} };
+const tcF=(v,k)=>(Math.round(v*10**(k||0))<0?'−':'')+Math.abs(v).toLocaleString('vi-VN',{maximumFractionDigits:k||0});
+const tcF1=v=>tcF(v,Math.abs(v)<100?1:0);
+const tcCode=n=>(String(n).match(/\.\s*(\d+)/)||[])[1]||'';
+const tcHM=t=>new Date(t).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'});
+async function tcFetch(fresh){ if(TC.busy||!window.kpiApi||!isAdm()) return; TC.busy=true; if(view==='tc') tcDraw();
+  try{ TC.rt=await window.kpiApi('rt',{fresh:!!fresh}); TC.err=''; }
+  catch(e){ TC.err=e.message||'Không tải được số trong ngày'; }
+  finally{ TC.busy=false; TC.t=Date.now(); if(view==='tc') tcDraw(); } }
+$('refreshBtn').addEventListener('click',()=>{ if(view==='tc') tcFetch(true); });
+setInterval(()=>{ if(view==='tc'&&!document.hidden&&Date.now()-TC.t>290e3) tcFetch(); },20e3);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&view==='tc'&&Date.now()-TC.t>60e3) tcFetch(); });
+function tcMonth(n){ const g=k=>{ const v=kv(k,n)||{}; return {mt:v.mt,th:v.th==null?0:v.th}; };
+  return {net:g('net'),gn:g('gnn'),khm:g('khm'),rfw:{mt:cell('RFW',n,'RFW MT'),th:cell('RFW',n,'RFW TH')||0}}; }
+function tcData(){ const R=TC.rt, iso=htIso(META.asof)||'', now=new Date(), loc=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const today=R?R.today:loc, [y,m,d]=today.split('-').map(Number), D=new Date(y,m,0).getDate()-d+1, same=iso.slice(0,7)===today.slice(0,7);
+  const bcOk=!!(R&&R.bc&&R.bc.date===today), fc=R&&R.fcis&&R.fcis.date===today?R.fcis:null, old=!!fc&&R.now-fc.at>15*60e3;
+  const P=POINTS.map((n,i)=>{ const c=tcCode(n), b=bcOk?R.bc.pgd[c]:null, M=tcMonth(n), o={i,n,c,M,b};
+    if(b){ const sb=b.br/1e6, f=fc?(fc.br[c]||{v:0,n:0,z:0}):null; o.br=f?f.v/1e6:sb; o.sb=sb; o.f=f; o.gn=b.gn/1e6; o.net=o.gn+o.br-b.dong/1e6; o.khm=b.khm; o.hd=b.hd;
+      o.rmt=b.mRfw/1e6; o.con=Math.max(0,b.rfw/1e6-o.br); o.none=!(b.gn||b.khm||b.hd||b.br||b.dong||o.br); }
+    const k=M.khm, meo=TC.s.mt==='meo'&&same&&M.net.mt!=null&&M.gn.mt!=null&&k.mt!=null, hd=b?b.mHd:null;
+    o.t=meo?[Math.max(0,M.net.mt-M.net.th)/D, M.gn.mt>M.gn.th?(M.gn.mt-M.gn.th)/D:M.gn.mt/30, k.mt>k.th?Math.ceil((k.mt-k.th)/D):Math.max(1,Math.ceil(k.mt/30)), hd]
+      :b?[b.mNet/1e6,b.mGn/1e6,1,hd]:[null,null,null,null];
+    o.meo=meo; return o; });
+  P.sort((a,b)=>(TCO.indexOf(a.c)+99)%99-(TCO.indexOf(b.c)+99)%99);
+  return {R,today,D,same,bcOk,fc,old,P,K:tcMonth(REGION)}; }
+const tcBar=(a,b)=>{ const r=b>0?a/b:(b===0?1:0); return '<div class="tcb"><i class="'+(r>=1?'ok':'')+'" style="width:'+(b>0&&a<=0?0:Math.min(100,Math.max(3,r*100)))+'%"></i></div>'; };
+const tcNeed={net:M=>M.mt*TC.s.gn/100-M.th, gn:M=>M.mt*TC.s.gg/100-M.th, rfw:M=>M.th-M.mt*(2-TC.s.gr/100)};
+function tcCard(o,X){ const v=[o.net,o.gn,o.khm,o.hd], has=!!o.b, ok=has?v.filter((x,i)=>o.t[i]!=null&&x>=o.t[i]&&(o.t[i]>0||!o.none)).length:0, q=x=>x==null||!isFinite(x)?'–':x>0?tcF(x):'<span class="tcy">đã đạt</span>';
+  const over=has?o.con-o.rmt:0, dif=has&&o.f&&Math.abs(o.sb-o.f.v/1e6)>=1;
+  return '<article class="tcc" data-i="'+o.i+'" tabindex="0" role="button" aria-label="Mở hồ sơ '+esc(short(o.n))+'"><div class="tch">'+tpImg(o.n,'tcimg'+(ok===4?' win':''))+'<div><h3>'+esc(short(o.n).replace(/^[A-Z]+\s+/,''))+'</h3><small>'+esc(hsTP(o.n)||'')+'</small><br>'+
+    (!has?'<span class="tctag">Chưa tải được</span>':o.none?'<span class="tctag">Chưa có số</span>':'<span class="tctag '+(ok?'g':'')+'">Đạt '+ok+'/4 mục tiêu ngày</span>')+'</div></div>'+
+    TCL.map((l,i)=>{ const t=o.t[i], done=i===0&&o.meo&&t===0; return '<div><div class="tcr"><span>'+l+'</span><span><b>'+(has?(i<2?tcF1(v[i]):v[i]):'–')+'</b> / '+(done?'đã đạt tháng':t==null?'–':tcF(t))+'</span></div>'+tcBar(has?v[i]:0,t)+'</div>'; }).join('')+
+    '<div class="tcf"><div class="tcr"><b>RFW</b>'+(has?'<span class="tctag '+(over>0?'d':'g')+'">'+(over>0?'Vượt MT '+tcF(over):'Trong MT')+'</span>':'')+'</div><div class="tc3"><div><small>MT</small><b>'+(has?tcF(o.rmt):'–')+'</b></div><div><small>TH</small><b class="'+(has?(over>0?'neg':'pos'):'')+'">'+(has?tcF(o.con):'–')+'</b></div><div><small>Back roll</small><b class="'+(has?(o.br>0?'pos':'neg'):'')+'">'+(has?tcF1(o.br):'–')+'</b></div></div>'+
+    (dif?'<p class="tcn">PGD nhập '+tcF1(o.sb)+', FCIS '+tcF1(o.f.v/1e6)+'</p>':'')+(o.f&&o.f.z?'<p class="tcn">'+o.f.z+' HĐ chưa rõ dư nợ gốc, chưa cộng</p>':'')+'</div>'+
+    (X.same?'<table class="tcg"><tr><th>Còn phải thêm</th><th>Mốc</th><th>100%</th></tr><tr><td>NET '+TC.s.gn+'%</td><td>'+q(tcNeed.net(o.M.net))+'</td><td>'+q(o.M.net.mt-o.M.net.th)+'</td></tr><tr><td>GNN '+TC.s.gg+'%</td><td>'+q(tcNeed.gn(o.M.gn))+'</td><td>'+q(o.M.gn.mt-o.M.gn.th)+'</td></tr><tr><td>Back RFW '+TC.s.gr+'%</td><td>'+q(tcNeed.rfw(o.M.rfw))+'</td><td>'+q(o.M.rfw.th-o.M.rfw.mt)+'</td></tr></table>':'')+'</article>'; }
+function tcGoal(X){ const K=X.K, D=X.D, S=TC.s, a=tcNeed.net(K.net), g=tcNeed.gn(K.gn), r=tcNeed.rfw(K.rfw), day=v=>'bình quân <b>'+tcF(v/D)+' tr mỗi ngày</b>';
+  const full=(v,to,w,p)=>+p===100?'':'<div class="tcfull"><small>Để đạt 100%</small><p>'+(v>0?'<b>'+w+' '+tcF(v)+' tr</b>, '+to+', '+day(v):'<b>Đã đạt</b>')+'.</p></div>';
+  $('tcGn').innerHTML=(a>0?'<div class="tcbig">Cần thêm '+tcF(a)+' tr</div><p>Từ '+tcF(K.net.th)+' lên '+tcF(K.net.mt*S.gn/100)+' tr, '+day(a)+'.</p>':'<div class="tcbig">Đã đạt</div>')+full(K.net.mt-K.net.th,'lên '+tcF(K.net.mt)+' tr','Cần thêm',S.gn);
+  $('tcGg').innerHTML=(g>0?'<div class="tcbig">Cần thêm '+tcF(g)+' tr</div><p>Từ '+tcF(K.gn.th)+' lên '+tcF(K.gn.mt*S.gg/100)+' tr, '+day(g)+'.</p>':'<div class="tcbig">Đã đạt</div>')+full(K.gn.mt-K.gn.th,'lên '+tcF(K.gn.mt)+' tr','Cần thêm',S.gg);
+  $('tcGr').innerHTML=(r>0?'<div class="tcbig">Về '+tcF(K.rfw.mt*(2-S.gr/100))+' tr</div><p>Từ '+tcF(K.rfw.th)+' tr, cần back <b>'+tcF(r)+' tr</b>, '+day(r)+'.</p><small>Chưa tính RFW mới phát sinh.</small>':'<div class="tcbig">Đã đạt</div>')+full(K.rfw.th-K.rfw.mt,'về '+tcF(K.rfw.mt)+' tr','Cần back',S.gr); }
+function tcDraw(){ const box=$('tcBox'); if(!box||!box.firstChild) return; const X=tcData(), P=X.P, has=X.bcOk, sum=f=>P.reduce((s,o)=>s+(f(o)||0),0);
+  const w=[]; if(TC.err) w.push('Chưa tải được số trong ngày: '+TC.err); if(X.R&&!has) w.push('Tab BC ngày chưa sang ngày hôm nay, nên chưa có số trong ngày');
+  if(!X.same) w.push('Chưa có số tháng này, mục tiêu ngày đang lấy theo BC ngày'); if(has&&!X.fc) w.push('Chưa có back roll từ FCIS hôm nay, đang dùng số PGD nhập'); if(X.old) w.push('Back roll FCIS là số cũ, quét lúc '+tcHM(X.fc.at));
+  $('tcWarn').hidden=!w.length; $('tcWarn').textContent=w.join('. ')+(w.length?'.':'');
+  $('tcSub').textContent=(TC.busy?'Đang cập nhật… ':'')+(X.R&&X.R.bc?'BC ngày '+tcHM(X.R.bc.at):'')+(X.fc?' · FCIS '+tcHM(X.fc.at):'')+' · số tháng đến '+(META.asof||'–');
+  const T=[0,1,2,3].map(i=>P.some(o=>o.t[i]==null)?null:sum(o=>o.t[i])), A=[sum(o=>o.net),sum(o=>o.gn),sum(o=>o.khm),sum(o=>o.hd)];
+  $('tcKv').innerHTML=TCL.map((l,i)=>'<div class="tck"><small>'+l+'</small><div class="tcv">'+(has?(i<2?tcF1(A[i]):A[i]):'–')+' <span>/ '+(T[i]==null?'–':tcF(T[i]))+(i<2?' tr':'')+'</span></div>'+tcBar(has?A[i]:0,T[i])+'<small>'+(has&&T[i]?tcF(A[i]/T[i]*100)+'% mục tiêu ngày':'&nbsp;')+'</small></div>').join('');
+  const mt=X.K.rfw.mt!=null?X.K.rfw.mt:sum(o=>o.rmt), con=sum(o=>o.con);
+  $('tcRf').innerHTML=[['RFW MT',tcF(mt)+' tr'],['RFW TH',has?tcF(con)+' tr':'–'],[con>mt||!has?'Vượt MT':'Dưới MT',has?tcF(Math.abs(con-mt))+' tr':'–'],['Back roll hôm nay',has?tcF1(sum(o=>o.br))+' tr':'–']].map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
+  $('tcMoc').hidden=!X.same; if(X.same){ $('tcD').textContent='Tính từ số chốt '+META.asof+', còn '+X.D+' ngày kể cả hôm nay. Đổi số % để xem mốc khác.'; tcGoal(X); }
+  $('tcNote').textContent=TC.s.mt==='meo'&&X.same?'Phần còn thiếu của tháng chia cho '+X.D+' ngày còn lại, giống mục tiêu Mèo gửi 12 nhóm.':'Lấy đúng cột MT ngày trong tab BC ngày. KHM tính 1 khách mỗi PGD.';
+  const L=[...P]; if(TC.s.so==='net') L.sort((a,b)=>(b.M.net.mt-b.M.net.th)-(a.M.net.mt-a.M.net.th)); if(TC.s.so==='rfw') L.sort((a,b)=>(has?(b.con-b.rmt)-(a.con-a.rmt):(b.M.rfw.th-b.M.rfw.mt)-(a.M.rfw.th-a.M.rfw.mt)));
+  $('tcList').innerHTML=L.map(o=>tcCard(o,X)).join('');
+  box.querySelectorAll('[data-tc]').forEach(b=>b.setAttribute('aria-pressed',String(TC.s[b.dataset.tc]===b.dataset.v2))); }
+function renderTC(){ const box=$('tcBox'); if(!box) return; if(!isAdm()){ box.innerHTML='<div class="panel"><p class="t-muted">Trang này chỉ dành cho QLKV.</p></div>'; return; }
+  if(!$('tcKv')){ const inp=(k,l,u,mx)=>'<div class="tcc"><label class="tcq" for="tci_'+k+'">'+l+' <input id="tci_'+k+'" data-g="'+k+'" type="number" inputmode="numeric" min="1" max="'+mx+'" value="'+(+TC.s[k])+'"> '+u+'</label><div id="tc'+k[0].toUpperCase()+k.slice(1)+'"></div></div>', seg=(k,a)=>a.map(x=>'<button type="button" class="btn" data-tc="'+k+'" data-v2="'+x[0]+'">'+x[1]+'</button>').join('');
+    box.innerHTML='<div class="tchero"><div class="tctop"><div><h2>Khu vực 5.5 hôm nay</h2><small id="tcSub"></small></div></div><div id="tcKv"></div><div id="tcRf"></div></div><p class="tcwarn" id="tcWarn" role="status" hidden></p>'+
+      '<div id="tcMoc"><h2>Mốc anh cần đạt cuối tháng</h2><p class="sub" id="tcD"></p><div class="tcm">'+inp('gn','NET đạt','% MT',150)+inp('gg','GNN đạt','% MT',150)+inp('gr','RFW đạt','%',100)+'</div></div>'+
+      '<div><div class="tcbarx"><h2>12 PGD hôm nay <small>(triệu đồng)</small></h2><div><small>Mục tiêu ngày</small><div>'+seg('mt',[['meo','Theo Mèo gửi nhóm'],['bc','Theo BC ngày']])+'</div></div><div><small>Xếp thẻ</small><div>'+seg('so',[['fix','Cố định'],['net','Thiếu NET'],['rfw','Vượt RFW']])+'</div></div></div><p class="sub" id="tcNote"></p><div id="tcList"></div></div>';
+    box.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{ TC.s[b.dataset.tc]=b.dataset.v2; tcSave(); tcDraw(); });
+    box.querySelectorAll('input[data-g]').forEach(x=>x.oninput=()=>{ const v=+x.value; if(!(v>=1&&v<=+x.max)) return; TC.s[x.dataset.g]=v; tcSave(); tcDraw(); });
+    const open=e=>{ const c=e.target.closest('.tcc[data-i]'); if(!c) return; sel=+c.dataset.i; $('pick').value=String(sel); show('hs'); };
+    $('tcList').onclick=open; $('tcList').onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(e); } }; }
+  tcDraw(); if(!TC.busy&&Date.now()-TC.t>60e3) tcFetch(); }
+
 /* ---------- v31 (24/12): Admin + Khu vực dùng menu biểu tượng (rail) với nhóm mới; TPGD giữ menu cũ ---------- */
 const ICO=p=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const NAVG=[
   {k:'dh',n:'Điều hành',s:'Điều hành',v:['dkm','vpk','kd'],i:ICO('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')},
-  {k:'hn',n:'Hôm nay',s:'Hôm nay',v:['tq','va','nr','cb','no'],i:ICO('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')},
+  {k:'hn',n:'Hôm nay',s:'Hôm nay',v:['tc','tq','va','nr','cb','no'],i:ICO('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')},
   {k:'ct',n:'Chỉ tiêu',s:'Chỉ tiêu',v:['q4','dn','gn','tt','mb','dt'],i:ICO('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>')},
   {k:'kh',n:'Khách hàng & kênh',s:'Kênh',v:['kn','pt'],i:ICO('<path d="M4 5h16l-6 7v6l-4 2v-8z"/>')},
   {k:'pg',n:'PGD',s:'PGD',v:['hs','xh'],i:ICO('<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/>')},
@@ -2057,7 +2130,7 @@ function navRegroup(){ const on=isIcon(); document.body.classList.toggle('iconna
     const tg=()=>{ d.classList.toggle('nopen'); }; h.addEventListener('click',tg); h.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } }); });
   PAGES.dn='NET · DPD0 · TLT · RFW'; const dn=btn('dn')||list.querySelector('.navbtn[data-v="dn"]'); if(dn){ const sp=dn.querySelector('span'); if(sp) sp.textContent=PAGES.dn; }
   // thanh dưới điện thoại: Hôm nay · Chỉ tiêu · PGD · Review · Thêm
-  const BN=[['tq','tq va nr cb no','Hôm nay','hn'],['dn','q4 dn tt gn mb dt','Chỉ tiêu','ct'],['hs','hs xh','PGD','pg'],['ht','ht rm ck hd bb','Review','rv']];
+  const BN=[[isAdm()?'tc':'tq','tc tq va nr cb no','Hôm nay','hn'],['dn','q4 dn tt gn mb dt','Chỉ tiêu','ct'],['hs','hs xh','PGD','pg'],['ht','ht rm ck hd bb','Review','rv']];
   const bns=[...document.querySelectorAll('.bnav .bn[data-v]')];
   BN.forEach((x,i)=>{ const b=bns[i]; if(!b) return; b.dataset.v=x[0]; b.dataset.grp=x[1]; b.innerHTML=NAVG.find(g=>g.k===x[3]).i+'<span>'+x[2]+'</span>'; });
   const mb=$('moreBtn'); if(mb) mb.dataset.grp='kn pt dkm vpk kd nk kt raw';
@@ -2105,7 +2178,7 @@ function boot(SRC, meta){ const prev=sel>=0?POINTS[sel]:null; loadData(SRC, meta
   const rv=$('rawPick').value; $('rawPick').innerHTML=Object.entries(TB).map(([k,t])=>'<option value="'+esc(k)+'">'+esc(t.name)+'</option>').join(''); if(rv&&TB[rv]) $('rawPick').value=rv;
   deriveAll(); booted=true; applyRole(); rdCheck(); try{ ckPrefetch(); }catch(e){}
   if(USER&&USER.role==='pgd'&&sel<0&&POINTS.length) sel=0; $('pick').value=String(sel); }
-const VIEWS=['tq','va','kd','dkm','vpk','nr','ht','rm','hs','ck','hd','bb','xh','cb','q4','dn','tt','gn','kn','pt','dt','mb','no','kt','raw','nk'];
+const VIEWS=['tc','tq','va','kd','dkm','vpk','nr','ht','rm','hs','ck','hd','bb','xh','cb','q4','dn','tt','gn','kn','pt','dt','mb','no','kt','raw','nk'];
 let start='tq'; try{ const h=location.hash.slice(1); const s=localStorage.getItem('kpi55-view'); if(VIEWS.includes(h)) start=h; else if(VIEWS.includes(s)) start=s; }catch(e){}
 function startView(){ const q=new URLSearchParams(location.search).get('pgd');
   if(q){ const i=POINTS.findIndex(n=>matchPgd(n,q)); if(i>=0){ sel=i; $('pick').value=String(i); start='hs'; } }
@@ -2114,6 +2187,8 @@ function startView(){ const q=new URLSearchParams(location.search).get('pgd');
   if(start==='cb'&&!rdOk()) start='tq';
   if(USER&&USER.role==='pgd'&&start==='nr') start='tq';
   try{ if(USER&&USER.role!=='pgd'&&!q&&META.asof&&localStorage.getItem('kpi55-nr-day')!==META.asof){ localStorage.setItem('kpi55-nr-day',META.asof); start='nr'; } }catch(e){}   // sáng mở KPI55 là thấy ngay báo cáo NET ngày mới
+  if(isAdm()&&!q&&!VIEWS.includes(location.hash.slice(1))) start='tc';   // v32: anh mở KPI55 là vào Trang chính
+  if(!isAdm()&&start==='tc') start='tq';
   show(start); setTimeout(()=>{ try{ dnPopup(); }catch(err){} },400); }
 /* ---------- v8: Trợ lý báo cáo (bot dạng nút) ---------- */
 const BOT={open:false, booted:false};
